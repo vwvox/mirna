@@ -9,6 +9,7 @@ import { toast } from "@anlg/ui/components/ui/toast";
 import { cn } from "@anlg/utils";
 
 import { requestLessonSheet, useLessonSheetStatus } from "../auto";
+import { findLineClip } from "../clips";
 import { useLessonDocument } from "../documents";
 import { exportVocabulary, type VocabularyExportFormat } from "../export";
 import { computeTalkStats } from "../generate";
@@ -614,7 +615,29 @@ function Patterns({
   sheet: LessonSheet;
 }) {
   const { t } = useLingui();
-  const { canPlay, playFrom, isMomentPlaying } = usePlayAt(sessionId);
+  const {
+    canPlay,
+    playFrom,
+    isMomentPlaying,
+    playClip,
+    isPlaying,
+    segments,
+    roleOf,
+  } = usePlayAt(sessionId);
+  // Each example where it was said, found by its words: the sheet's time is
+  // an estimate, often many seconds off.
+  const said = useMemo(
+    () =>
+      sheet.patterns.map((pattern) =>
+        pattern.examples.map((example) =>
+          findLineClip(segments, example.text, example.atMs, {
+            roleOf,
+            maxMs: 8_000,
+          }),
+        ),
+      ),
+    [roleOf, segments, sheet.patterns],
+  );
   if (sheet.patterns.length === 0) return null;
   return (
     <Section
@@ -648,7 +671,23 @@ function Patterns({
                     </div>
                   ) : null}
                 </div>
-                {example.atMs !== null ? (
+                {said[index]?.[exampleIndex] ? (
+                  <PlayButton
+                    label={t`Play this example`}
+                    time={said[index]![exampleIndex]!.startMs}
+                    disabled={!canPlay}
+                    playing={isPlaying(`example:${index}:${exampleIndex}`)}
+                    onClick={() => {
+                      const clip = said[index]![exampleIndex]!;
+                      playClip(
+                        `example:${index}:${exampleIndex}`,
+                        clip.startMs,
+                        clip.endMs,
+                        clip.channel ?? null,
+                      );
+                    }}
+                  />
+                ) : example.atMs !== null ? (
                   <PlayButton
                     label={t`Play this example`}
                     time={example.atMs}

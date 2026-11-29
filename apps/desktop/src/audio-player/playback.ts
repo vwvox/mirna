@@ -41,7 +41,7 @@ export function routeCentered(
   context: BaseAudioContext,
   source: AudioNode,
   channel: number | null = null,
-): { output: AudioNode; disconnect: () => void } {
+): { output: GainNode; disconnect: () => void } {
   const mono = context.createGain();
   mono.channelCount = 1;
   mono.channelCountMode = "explicit";

@@ -15,7 +15,8 @@ import { Button } from "@anlg/ui/components/ui/button";
 import { toast } from "@anlg/ui/components/ui/toast";
 import { cn } from "@anlg/utils";
 
-import { correctionClips, findTermOccurrences, pickTermClip } from "../clips";
+import { playSessionClip, stopClip, usePlayingClip } from "../clip-player";
+import { type ClipRange, findTermOccurrences, pickTermClip } from "../clips";
 import {
   addHomeworkTodo,
   courseHomework,
@@ -24,13 +25,16 @@ import {
   useHomeworkStatuses,
   useHomeworkTodoIds,
 } from "../homework";
+import { useLessonLanguage } from "../language-context";
+import { scriptPattern } from "../languages";
 import {
   setLessonQuestionAsked,
   useCourseMarks,
   useLessonMarks,
 } from "../marks";
 import { useCourseSheets } from "../queries";
-import { toggleSheetClip, trackSheetClip, useSheetClip } from "../sheet-clip";
+import { segmentClipSource } from "../review/clip-source";
+import { slipLines } from "../review/drafts";
 import { formatClock } from "../time";
 import type { LessonMarkKind, LessonSheet } from "../types";
 import { useLessonTranscript } from "../use-lesson-segments";
@@ -91,58 +95,58 @@ export function Section({
 export function usePlayAt(sessionId: string) {
   const player = useAudioPlayer();
   const { segments, roleOf } = useLessonTranscript(sessionId);
-  const active = useSheetClip((state) => state.active);
-  const controls = {
-    state: player.state,
-    currentTime: () => player.wavesurfer?.getCurrentTime() ?? null,
-    pause: player.pause,
-    playRange: player.playRange,
+  const playingId = usePlayingClip((state) => state.id);
+  const idOf = (key: string) => `sheet:${sessionId}:${key}`;
+  const isPlaying = (key: string) => playingId === idOf(key);
+  // One button per clip: it stops its clip while that plays, else plays it
+  // from the clip player, which starts and ends on the exact moment. The
+  // note's own player is paused meanwhile, so the two never play together.
+  const toggle = (key: string, clip: ClipRange) => {
+    const id = idOf(key);
+    if (usePlayingClip.getState().id === id) {
+      stopClip();
+      return;
+    }
+    if (player.state === "playing") player.pause();
+    void playSessionClip(sessionId, clip, 1, id);
   };
-  const isPlaying = (key: string) =>
-    active?.key === key && player.state === "playing";
   return {
     canPlay: player.audioExists,
     segments,
     roleOf,
     isPlaying,
-    playClip: (key: string, startMs: number, endMs: number) =>
-      toggleSheetClip(controls, {
-        key,
-        startSec: startMs / 1000,
-        endSec: endMs / 1000,
-      }),
+    playClip: (
+      key: string,
+      startMs: number,
+      endMs: number,
+      channel: ClipRange["channel"] = null,
+    ) => toggle(key, { startMs, endMs, channel }),
     isTermPlaying: (term: string) => isPlaying(`term:${term}`),
     isMomentPlaying: (ms: number, seconds = 8) =>
       isPlaying(`at:${ms}:${seconds}`),
     playTerm: (term: string, aroundMs: number | null) => {
-      const clip = pickTermClip(
-        findTermOccurrences(segments, term, roleOf),
-        aroundMs,
-      );
-      const range = clip
-        ? { startSec: clip.startMs / 1000, endSec: clip.endMs / 1000 }
-        : aroundMs !== null
-          ? { startSec: aroundMs / 1000, endSec: aroundMs / 1000 + 4 }
-          : null;
-      if (range) toggleSheetClip(controls, { key: `term:${term}`, ...range });
+      const clip =
+        pickTermClip(findTermOccurrences(segments, term, roleOf), aroundMs) ??
+        (aroundMs !== null
+          ? { startMs: aroundMs, endMs: aroundMs + 4_000, channel: null }
+          : null);
+      if (clip) toggle(`term:${term}`, clip);
     },
     playFrom: (ms: number, seconds = 8) =>
-      toggleSheetClip(controls, {
-        key: `at:${ms}:${seconds}`,
-        startSec: Math.max(0, ms - 500) / 1000,
-        endSec: ms / 1000 + seconds,
+      toggle(`at:${ms}:${seconds}`, {
+        startMs: Math.max(0, ms - 500),
+        endMs: ms + seconds * 1000,
+        channel: null,
       }),
   };
 }
 
-/** Keeps the sheet's pause buttons honest when playback moves elsewhere. */
+/** Stops a sheet clip when the note's own player starts. */
 export function useSheetClipTracker() {
   const { wavesurfer } = useAudioPlayer();
   useEffect(() => {
     if (!wavesurfer) return;
-    return wavesurfer.on("timeupdate", (time) =>
-      trackSheetClip(time, wavesurfer.isPlaying()),
-    );
+    return wavesurfer.on("play", () => stopClip());
   }, [wavesurfer]);
 }
 
@@ -264,8 +268,17 @@ export function Corrections({
     segments,
     roleOf,
   } = usePlayAt(sessionId);
-  if (sheet.corrections.length === 0) return null;
   const slips = variant === "subject";
+  const language = useLessonLanguage();
+  // Found by their words where they can be; the sheet's time is an estimate.
+  const lines = useMemo(() => {
+    const source = segmentClipSource(segments, roleOf);
+    const script = language ? scriptPattern(language) : null;
+    return sheet.corrections.map((correction) =>
+      slipLines(source, correction, { byWords: !slips, script }),
+    );
+  }, [language, roleOf, segments, sheet.corrections, slips]);
+  if (sheet.corrections.length === 0) return null;
   return (
     <Section
       title={slips ? <Trans>Common slips</Trans> : <Trans>Corrections</Trans>}
@@ -289,10 +302,8 @@ export function Corrections({
     >
       <ul className="flex flex-col gap-2">
         {sheet.corrections.map((correction, index) => {
-          const clips =
-            correction.atMs !== null
-              ? correctionClips(segments, roleOf, correction.atMs)
-              : { you: null, teacher: null };
+          const found = lines[index]!;
+          const clips = { you: found.you, teacher: found.answer };
           return (
             <li
               key={index}
@@ -338,7 +349,11 @@ export function Corrections({
                   {(
                     [
                       ["you", clips.you, t`You`],
-                      ["teacher", clips.teacher, t`Teacher`],
+                      [
+                        "teacher",
+                        clips.teacher,
+                        found.answerIsYours ? t`You` : t`Teacher`,
+                      ],
                     ] as const
                   ).map(([who, clip, name]) =>
                     clip ? (
@@ -357,6 +372,7 @@ export function Corrections({
                             `correction:${index}:${who}`,
                             clip.startMs,
                             clip.endMs,
+                            clip.channel ?? null,
                           )
                         }
                       />

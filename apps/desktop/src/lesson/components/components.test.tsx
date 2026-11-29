@@ -20,7 +20,17 @@ const mocks = vi.hoisted(() => ({
   setHomeworkDone: vi.fn(async () => {}),
   requestLessonSheet: vi.fn(async () => {}),
   playRange: vi.fn(),
+  playSessionClip: vi.fn(async () => true),
 }));
+
+vi.mock("../clip-player", async () => {
+  const { create } = await import("zustand");
+  return {
+    playSessionClip: mocks.playSessionClip,
+    stopClip: () => {},
+    usePlayingClip: create<{ id: string | null }>(() => ({ id: null })),
+  };
+});
 
 vi.mock("../practice-data", () => ({
   usePracticeDue: () => ({ cards: 3, due: 3, fromOtherLessons: 2 }),
@@ -228,7 +238,13 @@ describe("lesson screens", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Play the teacher saying 饺子" }),
     );
-    expect(mocks.playRange).toHaveBeenCalledWith(769, 773);
+    // From the clip player, which plays exactly that stretch.
+    expect(mocks.playSessionClip).toHaveBeenCalledWith(
+      "s1",
+      { startMs: 769_000, endMs: 773_000, channel: null },
+      1,
+      "sheet:s1:term:饺子",
+    );
 
     fireEvent.click(screen.getByRole("button", { name: /Write again/ }));
     expect(mocks.requestLessonSheet).toHaveBeenCalledWith("s1", "model", {
