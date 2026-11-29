@@ -62,6 +62,13 @@ msgstr ""
 msgid "{0} cards due"
 msgstr ""
 
+#. placeholder {0}: conversations.length
+#. placeholder {0}: person.conversations
+#: src/people/page.tsx
+#: src/recall/search-groups.tsx
+msgid "{0} conversations"
+msgstr ""
+
 #. placeholder {0}: status.commandName
 #: src/settings/developers/cli.tsx
 msgid "{0} could not be installed"
@@ -151,6 +158,12 @@ msgstr ""
 msgid "{0} of {1} used"
 msgstr ""
 
+#. placeholder {0}: why.matched
+#. placeholder {1}: why.total
+#: src/recall/search-groups.tsx
+msgid "{0} of {1} words"
+msgstr ""
+
 #. placeholder {0}: Math.min(done + 1, total)
 #: src/lesson/components/practice-dialog.tsx
 msgid "{0} of {total}"
@@ -210,6 +223,11 @@ msgstr ""
 #. placeholder {0}: sheet.corrections.length
 #: src/lesson/components/sheet-parts.tsx
 msgid "{0} times you or the class went wrong"
+msgstr ""
+
+#. placeholder {0}: hoursAndMinutes(totalMs)
+#: src/people/page.tsx
+msgid "{0} together"
 msgstr ""
 
 #. placeholder {0}: word.term
@@ -408,6 +426,10 @@ msgstr ""
 msgid "{weeks} weeks ago"
 msgstr ""
 
+#: src/lesson/components/course-schedule.tsx
+msgid "+ Add a time"
+msgstr ""
+
 #. placeholder {0}: due.length - Math.min(HERO_WORDS, heroCards.length)
 #: src/lesson/components/course-panel.tsx
 msgid "+{0} more"
@@ -420,6 +442,11 @@ msgstr ""
 #. placeholder {0}: proPrice.monthly
 #: src/settings/general/billing.tsx
 msgid "${0} /month after trial"
+msgstr ""
+
+#: src/people/page.tsx
+#: src/recall/search-groups.tsx
+msgid "1 conversation"
 msgstr ""
 
 #: src/settings/general/audio-settings.tsx
@@ -542,6 +569,10 @@ msgstr ""
 msgid "A 5-minute review of this lesson"
 msgstr ""
 
+#: src/lesson/components/course-schedule.tsx
+msgid "A call within 15 minutes of class time gets the prompt"
+msgstr ""
+
 #: src/automations/starters.tsx
 msgid "A dated Notion update with the meeting summary."
 msgstr ""
@@ -576,6 +607,10 @@ msgstr ""
 
 #: src/sidebar/timeline/utils/index.ts
 msgid "a month ago"
+msgstr ""
+
+#: src/promises/page.tsx
+msgid "a note"
 msgstr ""
 
 #: src/lesson/review/written.ts
@@ -614,6 +649,10 @@ msgstr ""
 #. placeholder {0}: practiceMinutes(due.length)
 #: src/lesson/components/course-panel.tsx
 msgid "About {0} minutes."
+msgstr ""
+
+#: src/people/page.tsx
+msgid "About {name}, using only my conversations with them: {trimmed}"
 msgstr ""
 
 #: src/settings/team/index.tsx
@@ -762,6 +801,10 @@ msgstr ""
 msgid "Add another account"
 msgstr ""
 
+#: src/settings/other-apps/index.tsx
+msgid "Add another app"
+msgstr ""
+
 #: src/settings/sync/index.tsx
 msgid "Add another device"
 msgstr ""
@@ -899,6 +942,10 @@ msgstr ""
 msgid "Advanced"
 msgstr ""
 
+#: src/lesson/components/course-schedule.tsx
+msgid "After class"
+msgstr ""
+
 #: src/settings/ai/stt/local-file-model.tsx
 #: src/settings/ai/stt/select.tsx
 msgid "After recording"
@@ -933,6 +980,11 @@ msgstr ""
 msgid "All"
 msgstr ""
 
+#. placeholder {0}: why.total
+#: src/recall/search-groups.tsx
+msgid "all {0} words"
+msgstr ""
+
 #: src/settings/referrals.tsx
 msgid "All 3 invites have been accepted."
 msgstr ""
@@ -954,12 +1006,17 @@ msgid "All in the right place"
 msgstr ""
 
 #: src/main/empty.tsx
+#: src/recall/ask-page.tsx
 #: src/sidebar/note-filter-menu.tsx
 msgid "All notes"
 msgstr ""
 
 #: src/shared/open-note-dialog.tsx
 msgid "All Notes"
+msgstr ""
+
+#: src/settings/other-apps/index.tsx
+msgid "All notes and lessons"
 msgstr ""
 
 #: src/lesson/components/study-sheet.tsx
@@ -1102,6 +1159,10 @@ msgstr ""
 msgid "Apple Calendar access is off"
 msgstr ""
 
+#: src/promises/page.tsx
+msgid "Apple Reminders"
+msgstr ""
+
 #: src/main/windows-title-bar.tsx
 msgid "Application menu"
 msgstr ""
@@ -1130,11 +1191,20 @@ msgstr ""
 msgid "Approve Mirna Camera in System Settings under Login Items & Extensions."
 msgstr ""
 
+#: src/settings/other-apps/index.tsx
+msgid "Apps"
+msgstr ""
+
+#: src/people/page.tsx
+msgid "Ask about {firstName}"
+msgstr ""
+
 #: src/session/components/floating/index.tsx
 msgid "Ask about this note"
 msgstr ""
 
 #: src/main/empty.tsx
+#: src/recall/ask-page.tsx
 msgid "Ask about your notes"
 msgstr ""
 
@@ -1153,6 +1223,10 @@ msgstr ""
 
 #: src/lesson/components/lesson-board.tsx
 msgid "Ask later:"
+msgstr ""
+
+#: src/lesson/components/course-schedule.tsx
+msgid "Ask me"
 msgstr ""
 
 #: src/composer/index.tsx
@@ -1175,6 +1249,10 @@ msgstr ""
 
 #: src/task/resource-view.tsx
 msgid "Assignees:"
+msgstr ""
+
+#: src/lesson/components/course-schedule.tsx
+msgid "At"
 msgstr ""
 
 #: src/settings/general/billing.tsx
@@ -1323,12 +1401,20 @@ msgstr ""
 msgid "Before the next class"
 msgstr ""
 
+#: src/people/page.tsx
+msgid "Before you meet"
+msgstr ""
+
 #: src/stt/recording-consent.tsx
 msgid "Before you record"
 msgstr ""
 
 #: src/settings/ai/stt/select.tsx
 msgid "Best for this Mac"
+msgstr ""
+
+#: src/people/page.tsx
+msgid "Best moment"
 msgstr ""
 
 #: src/chat/components/body/empty.tsx
@@ -1387,6 +1473,11 @@ msgstr ""
 
 #: src/calendar/components/event-chip.tsx
 msgid "Busy"
+msgstr ""
+
+#. placeholder {0}: dateLabel(row.dueDate, i18n.locale)
+#: src/promises/page.tsx
+msgid "by {0}"
 msgstr ""
 
 #: src/settings/general/permissions.tsx
@@ -1833,6 +1924,30 @@ msgstr ""
 msgid "Class is in"
 msgstr ""
 
+#: src/lesson/components/course-schedule.tsx
+msgid "Class times"
+msgstr ""
+
+#: src/lesson/components/course-schedule.tsx
+msgid "Class times live in the course, so no calendar is needed."
+msgstr ""
+
+#: src/lesson/components/course-settings-fold.tsx
+msgid "Class times, context for the AI, materials and sharing"
+msgstr ""
+
+#: src/sidebar/settings-nav-groups.ts
+msgid "Claude Code"
+msgstr ""
+
+#: src/sidebar/settings-nav-groups.ts
+msgid "Claude Desktop"
+msgstr ""
+
+#: src/settings/other-apps/index.tsx
+msgid "Claude Desktop and Claude Code send it to Anthropic to answer you, and other apps send it to their own AI company. Mirna's promise that nothing leaves your Mac covers Mirna, not them."
+msgstr ""
+
 #: src/settings/general/storage/legacy-cleanup.tsx
 msgid "Clean Up"
 msgstr ""
@@ -1907,6 +2022,10 @@ msgstr ""
 
 #: src/chat/components/toolbar-controls.tsx
 msgid "Close chat"
+msgstr ""
+
+#: src/recall/search-groups.tsx
+msgid "close in meaning"
 msgstr ""
 
 #: src/changelog/index.tsx
@@ -2113,6 +2232,7 @@ msgstr ""
 #: src/imports/screen.tsx
 #: src/settings/ai/llm/subscriptions/connect.tsx
 #: src/settings/crm/index.tsx
+#: src/settings/other-apps/index.tsx
 msgid "Connect"
 msgstr ""
 
@@ -2196,6 +2316,7 @@ msgstr ""
 
 #: src/imports/screen.tsx
 #: src/settings/crm/index.tsx
+#: src/settings/other-apps/index.tsx
 msgid "Connected"
 msgstr ""
 
@@ -2255,8 +2376,8 @@ msgid "Context"
 msgstr ""
 
 #: src/lesson/components/course-settings-fold.tsx
-msgid "Context for the AI, materials and sharing"
-msgstr ""
+#~ msgid "Context for the AI, materials and sharing"
+#~ msgstr ""
 
 #: src/imports/screen.tsx
 #: src/onboarding/calendar.tsx
@@ -2279,6 +2400,7 @@ msgstr ""
 msgid "Control listening without reopening Mirna."
 msgstr ""
 
+#: src/people/page.tsx
 #: src/settings/stats/index.tsx
 msgid "Conversations"
 msgstr ""
@@ -2296,6 +2418,7 @@ msgid "Conversations: {total}"
 msgstr ""
 
 #: src/settings/dictation.tsx
+#: src/settings/other-apps/index.tsx
 #: src/settings/referrals.tsx
 msgid "Copied"
 msgstr ""
@@ -2311,6 +2434,10 @@ msgstr ""
 
 #: src/lesson/components/subject-sections.tsx
 msgid "Copied the sheet as Markdown"
+msgstr ""
+
+#: src/settings/other-apps/index.tsx
+msgid "Copies the command for any app that speaks MCP"
 msgstr ""
 
 #: src/dictation/recovery.tsx
@@ -2843,8 +2970,20 @@ msgstr ""
 msgid "Date range"
 msgstr ""
 
+#: src/lesson/components/course-schedule.tsx
+msgid "Day"
+msgstr ""
+
 #: src/settings/general/camera-watermark.tsx
 msgid "Daylight"
+msgstr ""
+
+#: src/lesson/components/course-schedule.tsx
+msgid "days"
+msgstr ""
+
+#: src/lesson/components/course-schedule.tsx
+msgid "Days until the second reminder"
 msgstr ""
 
 #: src/edit/tab-content.tsx
@@ -3039,6 +3178,7 @@ msgstr ""
 #: src/calendar/components/sidebar.tsx
 #: src/imports/screen.tsx
 #: src/settings/crm/index.tsx
+#: src/settings/other-apps/index.tsx
 #: src/settings/sync/index.tsx
 #: src/settings/todo/provider-content.tsx
 msgid "Disconnect"
@@ -3060,6 +3200,10 @@ msgstr ""
 msgid "Display"
 msgstr ""
 
+#: src/lesson/components/course-schedule.tsx
+msgid "Do nothing"
+msgstr ""
+
 #: src/main/windows-title-bar.tsx
 #: src/settings/imports/index.tsx
 msgid "Documentation"
@@ -3070,6 +3214,7 @@ msgid "Don't save"
 msgstr ""
 
 #: src/lesson/review/review-player.tsx
+#: src/promises/page.tsx
 #: src/resource-sharing/share-dialog.tsx
 #: src/settings/sync/index.tsx
 msgid "Done"
@@ -3084,8 +3229,10 @@ msgid "Done in {rest} s. {right} of {total} right."
 msgstr ""
 
 #. placeholder {0}: item.text
+#. placeholder {0}: row.what
 #: src/lesson/components/course-panel.tsx
 #: src/lesson/components/sheet-parts.tsx
+#: src/promises/page.tsx
 msgid "Done: {0}"
 msgstr ""
 
@@ -3096,6 +3243,10 @@ msgstr ""
 #: src/settings/ai/stt/select.tsx
 #: src/sidebar/toast/registry.tsx
 msgid "Download"
+msgstr ""
+
+#: src/shared/open-note-dialog.tsx
+msgid "Download it"
 msgstr ""
 
 #: src/lesson/components/transcription-line.tsx
@@ -3157,6 +3308,18 @@ msgstr ""
 
 #: src/lesson/components/practice-dialog.tsx
 msgid "Drill third tones"
+msgstr ""
+
+#. placeholder {0}: dateLabel(row.dueDate, i18n.locale)
+#. placeholder {0}: day(row.dueDate, i18n.locale)
+#: src/people/page.tsx
+#: src/promises/page.tsx
+msgid "Due {0}"
+msgstr ""
+
+#. placeholder {0}: day(row.dueDate, i18n.locale)
+#: src/people/page.tsx
+msgid "Due {0}, late"
 msgstr ""
 
 #: src/lesson/components/course-words.tsx
@@ -3240,6 +3403,10 @@ msgstr ""
 
 #: src/settings/referrals.tsx
 msgid "Email us"
+msgstr ""
+
+#: src/settings/other-apps/index.tsx
+msgid "Emails, job titles and companies; names are always shared"
 msgstr ""
 
 #: src/templates/template-icon-picker.tsx
@@ -3389,8 +3556,24 @@ msgstr ""
 msgid "Everyone in the workspace"
 msgstr ""
 
+#: src/promises/page.tsx
+msgid "Everything"
+msgstr ""
+
 #: src/settings/dictation-engine.tsx
 msgid "Everything else, including browsers and Mirna"
+msgstr ""
+
+#: src/shared/open-note-dialog.tsx
+msgid "Exact words"
+msgstr ""
+
+#: src/shared/open-note-dialog.tsx
+msgid "Exact words matches what was said, word for word, in every transcript, note and summary."
+msgstr ""
+
+#: src/shared/open-note-dialog.tsx
+msgid "Exact words matches what was said, word for word, in every transcript, note and summary. Similar meaning needs a {megabytes} MB model on this Mac, from Hugging Face."
 msgstr ""
 
 #. placeholder {0}: index + 1
@@ -3402,6 +3585,10 @@ msgstr ""
 #. placeholder {1}: formatClock(example.atMs)
 #: src/lesson/components/subject-sections.tsx
 msgid "Example {0} · from <0>{1}</0>"
+msgstr ""
+
+#: src/recall/ask-page.tsx
+msgid "Example questions"
 msgstr ""
 
 #: src/templates/auto-format-examples-dialog.tsx
@@ -3550,6 +3737,10 @@ msgstr ""
 msgid "Find key decisions."
 msgstr ""
 
+#: src/promises/page.tsx
+msgid "Find promises in my last 10 notes"
+msgstr ""
+
 #: src/lesson/components/practice-dialog.tsx
 msgid "Finding the sentence…"
 msgstr ""
@@ -3682,6 +3873,10 @@ msgstr ""
 msgid "Forever"
 msgstr ""
 
+#: src/people/page.tsx
+msgid "Forget their voice"
+msgstr ""
+
 #: src/settings/dictation-engine.tsx
 msgid "Formal"
 msgstr ""
@@ -3727,6 +3922,18 @@ msgstr ""
 
 #: src/lesson/components/new-lesson-dialog.tsx
 msgid "Formulas, worked examples, problems"
+msgstr ""
+
+#: src/recall/ask-page.tsx
+msgid "Found by meaning"
+msgstr ""
+
+#: src/recall/ask-page.tsx
+msgid "Found by words"
+msgstr ""
+
+#: src/recall/ask-page.tsx
+msgid "Found by words and meaning"
 msgstr ""
 
 #: src/lesson/components/practice-dialog.tsx
@@ -3781,6 +3988,11 @@ msgstr ""
 
 #: src/lesson/review/drafts.ts
 msgid "From the study sheet"
+msgstr ""
+
+#. placeholder {0}: conversations.length
+#: src/people/page.tsx
+msgid "From your {0} conversations with {firstName}, written when they changed. Every point has the moment it came from."
 msgstr ""
 
 #: src/lesson/review/drafts.ts
@@ -3851,6 +4063,10 @@ msgstr ""
 
 #: src/settings/general/notification.tsx
 msgid "Get your attention when a summary is ready in the background."
+msgstr ""
+
+#: src/shared/open-note-dialog.tsx
+msgid "Getting the model for similar meaning: {done}%"
 msgstr ""
 
 #: src/lesson/components/new-lesson-dialog.tsx
@@ -3988,6 +4204,10 @@ msgstr ""
 msgid "Hardest"
 msgstr ""
 
+#: src/settings/other-apps/index.tsx
+msgid "Hasn't asked anything yet"
+msgstr ""
+
 #: src/settings/general/app-settings.tsx
 msgid "Have Mirna ready when you sign in."
 msgstr ""
@@ -4005,9 +4225,19 @@ msgstr ""
 msgid "Hear {0} explained"
 msgstr ""
 
+#. placeholder {0}: formatClock(atMs)
+#: src/people/page.tsx
+msgid "Hear it at {0}"
+msgstr ""
+
 #: src/lesson/components/practice-dialog.tsx
 #: src/lesson/components/subject-sections.tsx
 msgid "Hear it explained"
+msgstr ""
+
+#. placeholder {0}: formatClock(row.atMs)
+#: src/promises/page.tsx
+msgid "Hear it: {label} at {0}"
 msgstr ""
 
 #. placeholder {0}: formatClock(item.atMs)
@@ -4111,6 +4341,7 @@ msgid "Hold your shortcut while speaking, then release it to finish."
 msgstr ""
 
 #: src/main/sidebar-timeline-chrome.tsx
+#: src/recall/ask-page.tsx
 msgid "Home"
 msgstr ""
 
@@ -4145,6 +4376,10 @@ msgstr ""
 msgid "How does this pattern work? Say an example."
 msgstr ""
 
+#: src/recall/ask-page.tsx
+msgid "How it answers"
+msgstr ""
+
 #: src/lesson/review/review-player.tsx
 msgid "how it went"
 msgstr ""
@@ -4161,6 +4396,10 @@ msgstr ""
 msgid "How much the model thinks before answering. Default turns thinking off for local models, which is much faster."
 msgstr ""
 
+#: src/promises/page.tsx
+msgid "How promises are found"
+msgstr ""
+
 #: src/settings/ai/llm/subscriptions/connect.tsx
 msgid "How to get a Kimi Code key"
 msgstr ""
@@ -4174,8 +4413,8 @@ msgid "How well did you know it? Pick one to go to the next word."
 msgstr ""
 
 #: src/contacts/humans.tsx
-msgid "Human"
-msgstr ""
+#~ msgid "Human"
+#~ msgstr ""
 
 #: src/lesson/components/lesson-board.tsx
 #: src/lesson/components/new-lesson-dialog.tsx
@@ -4298,12 +4537,20 @@ msgstr ""
 msgid "in {weeks} weeks"
 msgstr ""
 
+#: src/recall/search-groups.tsx
+msgid "In notes and summaries"
+msgstr ""
+
 #: src/lesson/review/drafts.ts
 msgid "In one breath: what was this class about?"
 msgstr ""
 
 #: src/lesson/review/review-pieces.tsx
 msgid "In order"
+msgstr ""
+
+#: src/promises/page.tsx
+msgid "In Reminders"
 msgstr ""
 
 #: src/lesson/components/practice-dialog.tsx
@@ -4375,6 +4622,10 @@ msgstr ""
 
 #: src/lesson/review/review-player.tsx
 msgid "Into Practise"
+msgstr ""
+
+#: src/promises/page.tsx
+msgid "Into your default list, with the note and the moment"
 msgstr ""
 
 #: src/session-sharing/access-management.tsx
@@ -4529,6 +4780,10 @@ msgstr ""
 msgid "Keep going"
 msgstr ""
 
+#: src/promises/page.tsx
+msgid "Keep it"
+msgstr ""
+
 #: src/lesson/tones.ts
 msgid "Keep it low; don't come back up."
 msgstr ""
@@ -4654,6 +4909,11 @@ msgstr ""
 msgid "Language model needed"
 msgstr ""
 
+#. placeholder {0}: timeOf(status.lastAsked)
+#: src/settings/other-apps/index.tsx
+msgid "Last asked {0}"
+msgstr ""
+
 #. placeholder {0}: webhook.last_delivery_status
 #: src/settings/developers/webhooks.tsx
 msgid "Last delivery {0}"
@@ -4678,6 +4938,13 @@ msgstr ""
 
 #: src/main/empty.tsx
 msgid "Last note"
+msgstr ""
+
+#. placeholder {0}: dateLabel(person.lastAt, i18n.locale)
+#. placeholder {0}: day(last, i18n.locale)
+#: src/people/page.tsx
+#: src/recall/search-groups.tsx
+msgid "last on {0}"
 msgstr ""
 
 #. placeholder {0}: lastRun.detail
@@ -4705,6 +4972,14 @@ msgstr ""
 #. placeholder {0}: apiKey.last_used_at.slice(0, 10)
 #: src/settings/developers/api-key-row.tsx
 msgid "Last used {0}"
+msgstr ""
+
+#: src/promises/page.tsx
+msgid "Late"
+msgstr ""
+
+#: src/promises/page.tsx
+msgid "Later"
 msgstr ""
 
 #: src/lesson/components/subject-sections.tsx
@@ -4809,6 +5084,14 @@ msgstr ""
 #. placeholder {0}: lessons.length
 #: src/lesson/components/course-words.tsx
 msgid "Lessons 1–{0}"
+msgstr ""
+
+#: src/settings/other-apps/index.tsx
+msgid "Let AI apps on this Mac, like Claude Desktop or Claude Code, search your conversations and read what they need, so you can ask them things like “draft my week's update from my meetings”."
+msgstr ""
+
+#: src/settings/other-apps/index.tsx
+msgid "Let apps on this Mac ask Mirna"
 msgstr ""
 
 #: src/session-sharing/attachment-controls.tsx
@@ -5137,6 +5420,10 @@ msgstr ""
 msgid "Marked"
 msgstr ""
 
+#: src/shared/open-note-dialog.tsx
+msgid "Match"
+msgstr ""
+
 #: src/session/components/note-input/search/bar.tsx
 msgid "Match case"
 msgstr ""
@@ -5172,6 +5459,10 @@ msgstr ""
 
 #: src/billing/trial-ended-dialog.tsx
 msgid "Maybe later"
+msgstr ""
+
+#: src/sidebar/settings-nav-groups.ts
+msgid "MCP"
 msgstr ""
 
 #: src/settings/developers/cli.tsx
@@ -5339,8 +5630,16 @@ msgstr ""
 msgid "Migration status unavailable"
 msgstr ""
 
+#: src/lesson/components/course-schedule.tsx
+msgid "min"
+msgstr ""
+
 #: src/main/windows-window-controls.tsx
 msgid "Minimize"
+msgstr ""
+
+#: src/lesson/components/course-schedule.tsx
+msgid "Minutes long"
 msgstr ""
 
 #. placeholder {0}: update.version
@@ -5438,6 +5737,10 @@ msgstr ""
 msgid "Mirna couldn't sign you out. Try again."
 msgstr ""
 
+#: src/people/page.tsx
+msgid "Mirna doesn't remember {firstName}'s voice."
+msgstr ""
+
 #: src/lock/gate.tsx
 msgid "Mirna is Locked"
 msgstr ""
@@ -5464,6 +5767,19 @@ msgstr ""
 
 #: src/settings/phone/index.tsx
 msgid "Mirna only listens on your network while a phone is paired or this code is showing."
+msgstr ""
+
+#: src/people/page.tsx
+msgid "Mirna recognises {firstName} in new recordings."
+msgstr ""
+
+#. placeholder {0}: day(voice.since, i18n.locale)
+#: src/people/page.tsx
+msgid "Mirna recognises {firstName} in new recordings. You said yes on {0}."
+msgstr ""
+
+#: src/recall/ask-page.tsx
+msgid "Mirna searches every transcript, note and summary on this Mac, by words and by meaning. Only the best few passages go to the AI, never whole transcripts. Every point in the answer keeps the moment it came from, so you can hear it before you trust it."
 msgstr ""
 
 #. placeholder {0}: statuses[0].displayName
@@ -5564,6 +5880,10 @@ msgstr ""
 msgid "Most said"
 msgstr ""
 
+#: src/shared/open-note-dialog.tsx
+msgid "move"
+msgstr ""
+
 #: src/templates/sections-editor.tsx
 msgid "Move down"
 msgstr ""
@@ -5595,6 +5915,10 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
+#: src/people/page.tsx
+msgid "Names come from the speakers you label and from calendar guests. Nothing is looked up online."
+msgstr ""
+
 #: src/billing/trial-payment-reminder-dialog.tsx
 msgid "Need more time? Refer a friend."
 msgstr ""
@@ -5617,6 +5941,10 @@ msgstr ""
 
 #: src/settings/dictation-engine.tsx
 msgid "Never read these websites"
+msgstr ""
+
+#: src/settings/other-apps/index.tsx
+msgid "Never: locked notes and audio"
 msgstr ""
 
 #: src/changelog/index.tsx
@@ -5652,6 +5980,12 @@ msgstr ""
 
 #: src/folders/sidebar.tsx
 msgid "New folder"
+msgstr ""
+
+#. placeholder {0}: suggestion.noteTitle || t`a note`
+#. placeholder {1}: dateLabel(suggestion.noteDate, i18n.locale)
+#: src/promises/page.tsx
+msgid "New from “{0}”, {1}"
 msgstr ""
 
 #: src/lesson/components/new-lesson-dialog.tsx
@@ -5712,6 +6046,10 @@ msgstr ""
 msgid "Next review"
 msgstr ""
 
+#: src/people/page.tsx
+msgid "Next time you see {firstName}"
+msgstr ""
+
 #: src/sidebar/timeline/utils/index.ts
 msgid "next week"
 msgstr ""
@@ -5765,12 +6103,25 @@ msgstr ""
 msgid "No content."
 msgstr ""
 
+#: src/people/page.tsx
+msgid "No conversations with {firstName} yet."
+msgstr ""
+
 #: src/crm/enrich-contact.tsx
 msgid "No CRM connected."
 msgstr ""
 
 #: src/settings/crm/index.tsx
 msgid "No CRM integrations are available yet."
+msgstr ""
+
+#: src/promises/page.tsx
+msgid "No date"
+msgstr ""
+
+#. placeholder {0}: day(row.noteDate, i18n.locale)
+#: src/people/page.tsx
+msgid "No date · said {0}"
 msgstr ""
 
 #: src/task/resource-view.tsx
@@ -5857,6 +6208,10 @@ msgstr ""
 
 #: src/settings/ai/shared/model-combobox.tsx
 msgid "No models ready to use."
+msgstr ""
+
+#: src/promises/page.tsx
+msgid "No open promises. New ones show here after each summary."
 msgstr ""
 
 #: src/settings/automations/starter-config.tsx
@@ -5970,6 +6325,10 @@ msgstr ""
 msgid "None yet. The phone shows up here once it has scanned the code."
 msgstr ""
 
+#: src/promises/page.tsx
+msgid "Not a promise"
+msgstr ""
+
 #: src/lesson/components/sheet-parts.tsx
 msgid "Not answered in class:"
 msgstr ""
@@ -5980,6 +6339,7 @@ msgstr ""
 
 #: src/settings/ai/shared/index.tsx
 #: src/settings/crm/index.tsx
+#: src/settings/other-apps/index.tsx
 msgid "Not connected"
 msgstr ""
 
@@ -6002,6 +6362,10 @@ msgstr ""
 #: src/billing/trial-payment-reminder-dialog.tsx
 #: src/session/components/note-input/transcript/renderer/speaker-assign.tsx
 msgid "Not now"
+msgstr ""
+
+#: src/settings/other-apps/index.tsx
+msgid "Not on this Mac"
 msgstr ""
 
 #: src/lesson/components/course-words.tsx
@@ -6045,6 +6409,10 @@ msgstr ""
 msgid "Note is Locked"
 msgstr ""
 
+#: src/shared/open-note-dialog.tsx
+msgid "Note titles"
+msgstr ""
+
 #: src/settings/appearance/app-icon.tsx
 msgid "Notepad"
 msgstr ""
@@ -6054,6 +6422,7 @@ msgid "notes"
 msgstr ""
 
 #: src/contacts/details.tsx
+#: src/people/page.tsx
 #: src/settings/general/account-profile.tsx
 msgid "Notes"
 msgstr ""
@@ -6077,6 +6446,10 @@ msgstr ""
 msgid "Nothing new. Cards you knew stay where they were."
 msgstr ""
 
+#: src/people/page.tsx
+msgid "Nothing open between you."
+msgstr ""
+
 #: src/lesson/components/study-sheet.tsx
 msgid "Nothing to practise"
 msgstr ""
@@ -6091,6 +6464,10 @@ msgstr ""
 
 #: src/lesson/components/course-panel.tsx
 msgid "Nothing waiting. Questions you save during class and homework from study sheets show up here."
+msgstr ""
+
+#: src/settings/other-apps/index.tsx
+msgid "Nothing yet. Every search and read shows here."
 msgstr ""
 
 #: src/settings/general/index.tsx
@@ -6115,8 +6492,13 @@ msgstr ""
 msgid "Objects"
 msgstr ""
 
+#: src/promises/page.tsx
 #: src/settings/ai/llm/select.tsx
 msgid "Off"
+msgstr ""
+
+#: src/settings/other-apps/index.tsx
+msgid "Off until you turn it on. Apps can search and read. If they suggest an edit, it waits for you to accept it."
 msgstr ""
 
 #: src/settings/general/storage/legacy-cleanup.tsx
@@ -6182,6 +6564,10 @@ msgstr ""
 msgid "Only me"
 msgstr ""
 
+#: src/promises/page.tsx
+msgid "Only my promises"
+msgstr ""
+
 #: src/session-sharing/general-access.tsx
 msgid "Only people invited"
 msgstr ""
@@ -6200,8 +6586,17 @@ msgstr ""
 msgid "Only the {0} hard ones"
 msgstr ""
 
+#: src/settings/other-apps/index.tsx
+msgid "Only the passages a search finds, unless the app asks for one whole"
+msgstr ""
+
+#: src/settings/other-apps/index.tsx
+msgid "Only these folders and courses"
+msgstr ""
+
 #: src/calendar/components/apple/permission.tsx
 #: src/main/empty.tsx
+#: src/promises/page.tsx
 #: src/stt/long-recording-guard.tsx
 #: src/task/resource-view.tsx
 msgid "Open"
@@ -6222,6 +6617,10 @@ msgstr ""
 
 #: src/chat/components/body/empty.tsx
 msgid "Open AI Settings"
+msgstr ""
+
+#: src/shared/open-note-dialog.tsx
+msgid "open at that moment"
 msgstr ""
 
 #: src/sidebar/timeline/index.tsx
@@ -6309,8 +6708,16 @@ msgstr ""
 msgid "Open the meeting link when a scheduled meeting begins."
 msgstr ""
 
+#: src/chat/components/message/citations.tsx
+msgid "Open the note here"
+msgstr ""
+
 #: src/session-sharing/management-panel.tsx
 msgid "Open web copy"
+msgstr ""
+
+#: src/people/page.tsx
+msgid "Open, both ways"
 msgstr ""
 
 #: src/settings/ai/llm/subscriptions/connect.tsx
@@ -6363,6 +6770,8 @@ msgstr ""
 
 #: src/dictation/recovery.tsx
 #: src/settings/dictation-engine.tsx
+#: src/settings/other-apps/index.tsx
+#: src/sidebar/settings-nav-groups.ts
 msgid "Other apps"
 msgstr ""
 
@@ -6490,6 +6899,8 @@ msgid "Pending"
 msgstr ""
 
 #: src/contacts/organization-details.tsx
+#: src/main/sidebar-timeline-chrome.tsx
+#: src/recall/search-groups.tsx
 #: src/session/components/note-input/transcript/renderer/speaker-assign.tsx
 msgid "People"
 msgstr ""
@@ -6516,6 +6927,10 @@ msgstr ""
 
 #: src/lesson/components/new-lesson-dialog.tsx
 msgid "People, cases and sources"
+msgstr ""
+
+#: src/settings/other-apps/index.tsx
+msgid "People's details"
 msgstr ""
 
 #: src/session-sharing/access-management.tsx
@@ -6573,6 +6988,14 @@ msgstr ""
 msgid "Pick a language"
 msgstr ""
 
+#: src/promises/page.tsx
+msgid "Pick a model in Settings › Intelligence first."
+msgstr ""
+
+#: src/people/page.tsx
+msgid "Pick a model in Settings › Intelligence to write a brief."
+msgstr ""
+
 #: src/services/camera-guidance.tsx
 msgid "Pick Mirna Camera as your camera. Mirna couldn't switch it in {app}."
 msgstr ""
@@ -6618,6 +7041,10 @@ msgstr ""
 
 #: src/settings/general/billing.tsx
 msgid "Plans"
+msgstr ""
+
+#: src/shared/open-note-dialog.tsx
+msgid "play"
 msgstr ""
 
 #: src/session/components/note-input/transcript/renderer/word-card.tsx
@@ -6673,6 +7100,7 @@ msgstr ""
 
 #: src/lesson/components/course-words.tsx
 #: src/lesson/components/sheet-parts.tsx
+#: src/recall/search-groups.tsx
 msgid "Play this moment"
 msgstr ""
 
@@ -6682,6 +7110,11 @@ msgstr ""
 
 #: src/lesson/components/subject-sections.tsx
 msgid "Play where it came up"
+msgstr ""
+
+#. placeholder {0}: passage.time
+#: src/chat/components/message/citations.tsx
+msgid "Play: {label} at {0}"
 msgstr ""
 
 #: src/lesson/components/study-sheet.tsx
@@ -6869,6 +7302,19 @@ msgstr ""
 msgid "Production"
 msgstr ""
 
+#: src/promises/page.tsx
+msgid "Promised to you"
+msgstr ""
+
+#: src/main/sidebar-timeline-chrome.tsx
+#: src/promises/page.tsx
+msgid "Promises"
+msgstr ""
+
+#: src/promises/page.tsx
+msgid "Promises are picked out of each new summary. Your notes from before this came in haven't been read for promises yet."
+msgstr ""
+
 #: src/settings/general/e2ee-setup.tsx
 msgid "Protect cloud sync"
 msgstr ""
@@ -6953,6 +7399,20 @@ msgstr ""
 
 #: src/session/components/outer-header/overflow/trim-recording.tsx
 msgid "Reading the recording…"
+msgstr ""
+
+#: src/people/page.tsx
+msgid "Reading your conversations with {firstName}…"
+msgstr ""
+
+#. placeholder {0}: status.embedded
+#. placeholder {1}: status.passages
+#: src/shared/open-note-dialog.tsx
+msgid "Reading your notes for similar meaning: {0} of {1} passages."
+msgstr ""
+
+#: src/promises/page.tsx
+msgid "Reading your notes…"
 msgstr ""
 
 #: src/settings/dictation-engine.tsx
@@ -7059,12 +7519,20 @@ msgstr ""
 msgid "Record a class and get a study sheet afterwards, shaped by the kind of class."
 msgstr ""
 
+#: src/lesson/components/course-schedule.tsx
+msgid "Record it on its own"
+msgstr ""
+
 #: src/session/components/outer-header/index.tsx
 msgid "Record more"
 msgstr ""
 
 #: src/settings/general/permissions.tsx
 msgid "Record other participants in meetings."
+msgstr ""
+
+#: src/people/page.tsx
+msgid "Record with {firstName}"
 msgstr ""
 
 #: src/settings/general/permissions.tsx
@@ -7183,6 +7651,14 @@ msgstr ""
 msgid "Remember your voice?"
 msgstr ""
 
+#: src/lesson/components/course-schedule.tsx
+msgid "Remind me to review on my phone"
+msgstr ""
+
+#: src/lesson/components/course-schedule.tsx
+msgid "Reminder time"
+msgstr ""
+
 #: src/settings/todo/provider-content.tsx
 msgid "Reminders"
 msgstr ""
@@ -7253,6 +7729,10 @@ msgstr ""
 
 #: src/lesson/components/lesson-board.tsx
 msgid "Remove this mark"
+msgstr ""
+
+#: src/lesson/components/course-schedule.tsx
+msgid "Remove this time"
 msgstr ""
 
 #: src/settings/team/index.tsx
@@ -7539,6 +8019,10 @@ msgstr ""
 msgid "said in class"
 msgstr ""
 
+#: src/recall/search-groups.tsx
+msgid "Said in conversations"
+msgstr ""
+
 #: src/settings/dictation-models.tsx
 msgid "Same as AI model"
 msgstr ""
@@ -7553,6 +8037,14 @@ msgstr ""
 
 #: src/settings/dictation-models.tsx
 msgid "Same as transcription ({main})"
+msgstr ""
+
+#: src/recall/search-groups.tsx
+msgid "same word"
+msgstr ""
+
+#: src/recall/search-groups.tsx
+msgid "same words"
 msgstr ""
 
 #: src/lesson/components/subject-sections.tsx
@@ -7785,6 +8277,10 @@ msgstr ""
 msgid "Search timezone..."
 msgstr ""
 
+#: src/shared/open-note-dialog.tsx
+msgid "Search what was said, notes and pages…"
+msgstr ""
+
 #: src/lesson/components/course-words.tsx
 msgid "Search words"
 msgstr ""
@@ -7797,6 +8293,23 @@ msgstr ""
 #: src/session/components/note-input/search/bar.tsx
 #: src/settings/general/searchable-select.tsx
 msgid "Search..."
+msgstr ""
+
+#: src/recall/ask-page.tsx
+msgid "Searched and answered on this Mac. Nothing left it."
+msgstr ""
+
+#: src/shared/open-note-dialog.tsx
+msgid "Searched on this Mac"
+msgstr ""
+
+#. placeholder {0}: location.notes?.label ?? t`your AI`
+#: src/recall/ask-page.tsx
+msgid "Searched on this Mac. Sent to {0}: your question and the passages it found, never whole transcripts or audio."
+msgstr ""
+
+#: src/people/page.tsx
+msgid "Searches only your conversations with them"
 msgstr ""
 
 #: src/settings/team/index.tsx
@@ -7978,6 +8491,10 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
+#: src/settings/other-apps/index.tsx
+msgid "Settings · Privacy"
+msgstr ""
+
 #: src/lesson/components/practice-dialog.tsx
 msgid "Shadow a sentence"
 msgstr ""
@@ -8115,6 +8632,7 @@ msgstr ""
 
 #: src/lesson/components/course-words.tsx
 #: src/lesson/components/subject-sections.tsx
+#: src/promises/page.tsx
 msgid "Show"
 msgstr ""
 
@@ -8404,6 +8922,19 @@ msgstr ""
 msgid "Signing secret copied"
 msgstr ""
 
+#: src/shared/open-note-dialog.tsx
+msgid "Similar meaning"
+msgstr ""
+
+#: src/shared/open-note-dialog.tsx
+msgid "Similar meaning finds where something was talked about, even in other words or another language. A small model on this Mac does it."
+msgstr ""
+
+#. placeholder {0}: day(since, i18n.locale)
+#: src/people/page.tsx
+msgid "since {0}"
+msgstr ""
+
 #: src/lesson/components/course-panel.tsx
 msgid "since {since}"
 msgstr ""
@@ -8472,6 +9003,12 @@ msgstr ""
 
 #: src/lesson/review/review-player.tsx
 msgid "some pieces written by the AI"
+msgstr ""
+
+#: src/chat/components/message/citations.tsx
+#: src/people/page.tsx
+#: src/recall/search-groups.tsx
+msgid "Someone"
 msgstr ""
 
 #: src/session/components/note-input/transcript/renderer/selection-menu.tsx
@@ -8682,6 +9219,10 @@ msgstr ""
 msgid "Starting…"
 msgstr ""
 
+#: src/lesson/components/course-schedule.tsx
+msgid "Starts at"
+msgstr ""
+
 #: src/lesson/components/new-lesson-dialog.tsx
 msgid "Statistics"
 msgstr ""
@@ -8741,6 +9282,9 @@ msgid "stop"
 msgstr ""
 
 #: src/composer/index.tsx
+#: src/people/page.tsx
+#: src/promises/page.tsx
+#: src/recall/search-groups.tsx
 #: src/session/components/outer-header/overflow/trim-recording.tsx
 #: src/session/components/outer-header/record-control.tsx
 msgid "Stop"
@@ -8786,6 +9330,11 @@ msgstr ""
 #: src/sidebar/settings-nav-groups.ts
 msgid "Stop when meeting ends"
 msgstr "Zaustavi kada sastanak završi"
+
+#. placeholder {0}: passage.time
+#: src/chat/components/message/citations.tsx
+msgid "Stop: {label} at {0}"
+msgstr ""
 
 #: src/settings/general/storage/index.tsx
 #: src/sidebar/settings-nav-groups.ts
@@ -8842,6 +9391,10 @@ msgstr ""
 
 #: src/session/components/note-input/raw.tsx
 msgid "Suggested templates"
+msgstr ""
+
+#: src/settings/other-apps/index.tsx
+msgid "Summaries and typed notes"
 msgstr ""
 
 #: src/contacts/details.tsx
@@ -9130,12 +9683,24 @@ msgstr ""
 msgid "The big picture"
 msgstr ""
 
+#: src/people/page.tsx
+msgid "The brief comes from your conversations with {firstName}."
+msgstr ""
+
+#: src/people/page.tsx
+msgid "The brief couldn't be written: {briefError}"
+msgstr ""
+
 #: src/lesson/components/practice-dialog.tsx
 msgid "The class's answer"
 msgstr ""
 
 #: src/session/components/outer-header/overflow/trim-recording.tsx
 msgid "The cut part is deleted from this Mac, with its words in the transcript. This can't be undone."
+msgstr ""
+
+#: src/lesson/components/course-schedule.tsx
+msgid "The first time, Mirna still shows the consent reminder"
 msgstr ""
 
 #: src/lesson/components/practice-dialog.tsx
@@ -9172,6 +9737,10 @@ msgstr ""
 
 #: src/shared/control.tsx
 msgid "The page you're looking for doesn't exist."
+msgstr ""
+
+#: src/recall/ask-page.tsx
+msgid "The passages an answer rests on show here, each with its note and moment."
 msgstr ""
 
 #: src/services/meeting-capture-stop.tsx
@@ -9218,6 +9787,10 @@ msgstr ""
 msgid "The words come back when they're due."
 msgstr ""
 
+#: src/people/page.tsx
+msgid "Their voice"
+msgstr ""
+
 #: src/lesson/components/talk-strip.tsx
 msgid "Them"
 msgstr ""
@@ -9229,6 +9802,10 @@ msgstr ""
 
 #: src/settings/automations/workflow-builder.tsx
 msgid "Then"
+msgstr ""
+
+#: src/lesson/components/course-schedule.tsx
+msgid "then again in"
 msgstr ""
 
 #: src/session/components/note-input/transcript/renderer/speaker-assign.tsx
@@ -9341,6 +9918,10 @@ msgstr ""
 msgid "This version can no longer sync. Your notes stay on this device, and changes made here will sync after you update."
 msgstr ""
 
+#: src/promises/page.tsx
+msgid "This week"
+msgstr ""
+
 #: src/lesson/review/drafts.ts
 msgid "This went wrong in class. What is right?"
 msgstr ""
@@ -9353,6 +9934,10 @@ msgstr ""
 
 #: src/settings/todo/index.tsx
 msgid "Ticket"
+msgstr ""
+
+#: src/promises/page.tsx
+msgid "Ticking it in either place ticks it in both."
 msgstr ""
 
 #: src/lesson/components/course-words.tsx
@@ -9384,6 +9969,11 @@ msgstr ""
 msgid "Today"
 msgstr ""
 
+#. placeholder {0}: when.text
+#: src/settings/other-apps/index.tsx
+msgid "today at {0}"
+msgstr ""
+
 #: src/sidebar/timeline/utils/index.ts
 msgid "Tomorrow"
 msgstr ""
@@ -9411,6 +10001,10 @@ msgstr ""
 
 #: src/lesson/components/study-sheet.tsx
 msgid "Topic lesson"
+msgstr ""
+
+#: src/people/page.tsx
+msgid "Topics show once the brief is written."
 msgstr ""
 
 #: src/dictation/recovery.tsx
@@ -9479,6 +10073,10 @@ msgstr ""
 msgid "Transcription unavailable"
 msgstr ""
 
+#: src/settings/other-apps/index.tsx
+msgid "Transcripts"
+msgstr ""
+
 #: src/settings/team/index.tsx
 msgid "Transfer primary ownership before changing your role."
 msgstr ""
@@ -9542,6 +10140,10 @@ msgstr ""
 
 #: src/session/components/outer-header/index.tsx
 msgid "Try the demo"
+msgstr ""
+
+#: src/recall/ask-page.tsx
+msgid "Try:"
 msgstr ""
 
 #: src/automations/starters.tsx
@@ -9665,7 +10267,12 @@ msgstr ""
 msgid "Until {endsOn}"
 msgstr ""
 
+#: src/chat/components/message/citations.tsx
 #: src/main/empty.tsx
+#: src/people/page.tsx
+#: src/promises/page.tsx
+#: src/recall/ask-page.tsx
+#: src/recall/search-groups.tsx
 #: src/session/components/note-input/raw.tsx
 #: src/session/components/outer-header/overflow/export-modal.tsx
 #: src/session/components/title-input.tsx
@@ -9892,6 +10499,10 @@ msgstr ""
 msgid "Uses"
 msgstr ""
 
+#: src/promises/page.tsx
+msgid "Uses the AI you picked in Settings › Intelligence, one call per note."
+msgstr ""
+
 #: src/settings/team/index.tsx
 msgid "Verify domain"
 msgstr ""
@@ -9974,8 +10585,16 @@ msgstr ""
 msgid "Waiting for authorization in your browser…"
 msgstr ""
 
+#: src/settings/other-apps/index.tsx
+msgid "Waiting for you"
+msgstr ""
+
 #: src/settings/appearance/app-icon.tsx
 msgid "Walnut"
+msgstr ""
+
+#: src/lesson/components/course-schedule.tsx
+msgid "Warm-up an hour before the next class"
 msgstr ""
 
 #: src/settings/referrals.tsx
@@ -10013,6 +10632,22 @@ msgstr ""
 msgid "What are my outstanding action items across my meetings?"
 msgstr ""
 
+#: src/recall/ask-page.tsx
+msgid "What did I say I'd do this week?"
+msgstr ""
+
+#: src/recall/ask-page.tsx
+msgid "What did my teacher explain in the last lesson?"
+msgstr ""
+
+#: src/people/page.tsx
+msgid "What did they say about…"
+msgstr ""
+
+#: src/recall/ask-page.tsx
+msgid "What did we decide about the podcast?"
+msgstr ""
+
 #: src/lesson/review/drafts.ts
 msgid "What does it mean? Use your own words."
 msgstr ""
@@ -10029,12 +10664,32 @@ msgstr ""
 msgid "What Mirna Camera shows behind you."
 msgstr ""
 
+#: src/settings/other-apps/index.tsx
+msgid "What these apps read leaves your Mac."
+msgstr ""
+
 #: src/folders/folder-editor.tsx
 msgid "What these notes are usually about"
 msgstr ""
 
+#: src/settings/other-apps/index.tsx
+msgid "What they asked"
+msgstr ""
+
+#: src/settings/other-apps/index.tsx
+msgid "What they can see"
+msgstr ""
+
 #: src/chat/components/body/empty.tsx
 msgid "What were the key decisions that have been made?"
+msgstr ""
+
+#: src/promises/page.tsx
+msgid "What you said you'd do, and what others said they'd do for you. Mirna picks them out of every conversation, with the moment each one was said."
+msgstr ""
+
+#: src/people/page.tsx
+msgid "What you talk about"
 msgstr ""
 
 #: src/services/event-listeners.tsx
@@ -10045,6 +10700,14 @@ msgstr ""
 
 #: src/changelog/index.tsx
 msgid "What's new in Mirna"
+msgstr ""
+
+#: src/settings/other-apps/index.tsx
+msgid "Whatever you pick above"
+msgstr ""
+
+#: src/promises/page.tsx
+msgid "When a summary is written, the AI also lists who said they'd do what, and by when. Each promise keeps the moment it was said, so you can hear it. Nothing appears without that moment. \"Next week\" becomes a date."
 msgstr ""
 
 #: src/settings/dictionary/replacements.tsx
@@ -10061,6 +10724,14 @@ msgstr ""
 
 #: src/settings/general/index.tsx
 msgid "When off, summaries follow the detected meeting language."
+msgstr ""
+
+#: src/lesson/components/course-schedule.tsx
+msgid "When the class meets"
+msgstr ""
+
+#: src/lesson/components/course-schedule.tsx
+msgid "When the class starts"
 msgstr ""
 
 #: src/lesson/components/new-lesson-dialog.tsx
@@ -10097,6 +10768,14 @@ msgstr ""
 
 #: src/session/components/outer-header/overflow/trim-recording.tsx
 msgid "Where the recording ends"
+msgstr ""
+
+#: src/people/page.tsx
+msgid "Where they appear"
+msgstr ""
+
+#: src/recall/ask-page.tsx
+msgid "Where this came from"
 msgstr ""
 
 #: src/lesson/components/new-lesson-dialog.tsx
@@ -10326,6 +11005,11 @@ msgstr ""
 msgid "Yesterday"
 msgstr ""
 
+#. placeholder {0}: when.text
+#: src/settings/other-apps/index.tsx
+msgid "yesterday at {0}"
+msgstr ""
+
 #: src/lesson/components/course-words.tsx
 msgid "you"
 msgstr ""
@@ -10334,6 +11018,7 @@ msgstr ""
 #: src/lesson/components/sheet-parts.tsx
 #: src/lesson/components/talk-strip.tsx
 #: src/lesson/review/drafts.ts
+#: src/people/page.tsx
 #: src/session-sharing/comments.tsx
 #: src/session/components/note-input/transcript/renderer/speaker-assign.tsx
 #: src/settings/team/index.tsx
@@ -10363,6 +11048,10 @@ msgstr ""
 
 #: src/lesson/review/drafts.ts
 msgid "You marked this in class. Can you explain it now?"
+msgstr ""
+
+#: src/promises/page.tsx
+msgid "You promised"
 msgstr ""
 
 #: src/lesson/components/sheet-parts.tsx
@@ -10435,6 +11124,10 @@ msgstr ""
 
 #: src/settings/general/account.tsx
 msgid "Your Account"
+msgstr ""
+
+#: src/recall/ask-page.tsx
+msgid "your AI"
 msgstr ""
 
 #: src/lesson/components/practice-dialog.tsx
