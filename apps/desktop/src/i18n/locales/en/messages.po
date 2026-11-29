@@ -224,6 +224,11 @@ msgstr "{0} won't come back for two months."
 msgid "{0} words due"
 msgstr "{0} words due"
 
+#. placeholder {0}: words.length
+#: src/lesson/review/earlier.ts
+msgid "{0} words due from earlier lessons"
+msgstr "{0} words due from earlier lessons"
+
 #. placeholder {0}: chunk.length
 #: src/lesson/review/drafts.ts
 msgid "{0} words from this lesson"
@@ -365,7 +370,7 @@ msgstr "{remaining} days left"
 msgid "{seconds} s"
 msgstr "{seconds} s"
 
-#. placeholder {0}: at(sentence.atMs)
+#. placeholder {0}: at(clip.startMs)
 #: src/lesson/review/drafts.ts
 msgid "{teacher} at {0}"
 msgstr "{teacher} at {0}"
@@ -1371,6 +1376,10 @@ msgstr "Bring your meeting history"
 #: src/instruction/index.tsx
 msgid "Browser handoff not working? Paste the callback link instead"
 msgstr "Browser handoff not working? Paste the callback link instead"
+
+#: src/lesson/review/written.ts
+msgid "Built from a sentence in class"
+msgstr "Built from a sentence in class"
 
 #: src/settings/stats/insights.tsx
 msgid "Busiest day"
@@ -6885,6 +6894,10 @@ msgstr "Put the steps in order: {0}"
 msgid "Put the steps of the worked example in order."
 msgstr "Put the steps of the worked example in order."
 
+#: src/lesson/review/written.ts
+msgid "Put the words in order."
+msgstr "Put the words in order."
+
 #: src/lesson/components/lesson-board.tsx
 msgid "Question for after class"
 msgstr "Question for after class"
@@ -7633,6 +7646,11 @@ msgstr "Saved locally"
 msgid "Saving..."
 msgstr "Saving..."
 
+#. placeholder {0}: languageName(input.settings.learning)
+#: src/lesson/review/drafts.ts
+msgid "Say it in {0}, then check."
+msgstr "Say it in {0}, then check."
+
 #: src/lesson/review/review-pieces.tsx
 msgid "Say it out loud or in your head, then turn it over."
 msgstr "Say it out loud or in your head, then turn it over."
@@ -7654,6 +7672,7 @@ msgid "Say what each one means, then turn the card."
 msgstr "Say what each one means, then turn the card."
 
 #: src/lesson/review/drafts.ts
+#: src/lesson/review/earlier.ts
 msgid "Say what it means before you turn the card."
 msgstr "Say what it means before you turn the card."
 
@@ -7899,6 +7918,10 @@ msgstr "Sending and receiving your latest changes."
 #: src/session/components/note-input/meeting-chat-highlights.tsx
 msgid "sent"
 msgstr "sent"
+
+#: src/lesson/review/drafts.ts
+msgid "Sentence from class"
+msgstr "Sentence from class"
 
 #: src/session/components/note-input/header.tsx
 msgid "Session note views"
@@ -10363,6 +10386,19 @@ msgstr "You spoke"
 #: src/lesson/components/course-panel.tsx
 msgid "you spoke {0}%"
 msgstr "you spoke {0}%"
+
+#. placeholder {0}: at(item.atMs)
+#: src/lesson/review/drafts.ts
+msgid "You tried it at {0}"
+msgstr "You tried it at {0}"
+
+#: src/lesson/review/drafts.ts
+msgid "You tried it in class"
+msgstr "You tried it in class"
+
+#: src/lesson/review/drafts.ts
+msgid "You tried to say this in class. How do you say it?"
+msgstr "You tried to say this in class. How do you say it?"
 
 #: src/settings/team/index.tsx
 msgid "You will become the Primary owner of {workspaceName}, with control over its members, billing, and deletion. The current Primary owner will remain an Owner."

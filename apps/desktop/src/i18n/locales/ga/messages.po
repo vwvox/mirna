@@ -224,6 +224,11 @@ msgstr ""
 msgid "{0} words due"
 msgstr ""
 
+#. placeholder {0}: words.length
+#: src/lesson/review/earlier.ts
+msgid "{0} words due from earlier lessons"
+msgstr ""
+
 #. placeholder {0}: chunk.length
 #: src/lesson/review/drafts.ts
 msgid "{0} words from this lesson"
@@ -365,7 +370,7 @@ msgstr ""
 msgid "{seconds} s"
 msgstr ""
 
-#. placeholder {0}: at(sentence.atMs)
+#. placeholder {0}: at(clip.startMs)
 #: src/lesson/review/drafts.ts
 msgid "{teacher} at {0}"
 msgstr ""
@@ -1370,6 +1375,10 @@ msgstr ""
 
 #: src/instruction/index.tsx
 msgid "Browser handoff not working? Paste the callback link instead"
+msgstr ""
+
+#: src/lesson/review/written.ts
+msgid "Built from a sentence in class"
 msgstr ""
 
 #: src/settings/stats/insights.tsx
@@ -6885,6 +6894,10 @@ msgstr ""
 msgid "Put the steps of the worked example in order."
 msgstr ""
 
+#: src/lesson/review/written.ts
+msgid "Put the words in order."
+msgstr ""
+
 #: src/lesson/components/lesson-board.tsx
 msgid "Question for after class"
 msgstr ""
@@ -7633,6 +7646,11 @@ msgstr ""
 msgid "Saving..."
 msgstr ""
 
+#. placeholder {0}: languageName(input.settings.learning)
+#: src/lesson/review/drafts.ts
+msgid "Say it in {0}, then check."
+msgstr ""
+
 #: src/lesson/review/review-pieces.tsx
 msgid "Say it out loud or in your head, then turn it over."
 msgstr ""
@@ -7654,6 +7672,7 @@ msgid "Say what each one means, then turn the card."
 msgstr ""
 
 #: src/lesson/review/drafts.ts
+#: src/lesson/review/earlier.ts
 msgid "Say what it means before you turn the card."
 msgstr ""
 
@@ -7898,6 +7917,10 @@ msgstr ""
 
 #: src/session/components/note-input/meeting-chat-highlights.tsx
 msgid "sent"
+msgstr ""
+
+#: src/lesson/review/drafts.ts
+msgid "Sentence from class"
 msgstr ""
 
 #: src/session/components/note-input/header.tsx
@@ -10362,6 +10385,19 @@ msgstr ""
 #. placeholder {0}: stats.spoke
 #: src/lesson/components/course-panel.tsx
 msgid "you spoke {0}%"
+msgstr ""
+
+#. placeholder {0}: at(item.atMs)
+#: src/lesson/review/drafts.ts
+msgid "You tried it at {0}"
+msgstr ""
+
+#: src/lesson/review/drafts.ts
+msgid "You tried it in class"
+msgstr ""
+
+#: src/lesson/review/drafts.ts
+msgid "You tried to say this in class. How do you say it?"
 msgstr ""
 
 #: src/settings/team/index.tsx
