@@ -37,6 +37,10 @@ export type LessonSettings = {
   subject?: LessonSubject;
   subjectName?: string;
   leaveOut?: string[];
+  /** The course's teacher, as the Mac names them ("Lǎoshī Chen"). */
+  teacher?: string;
+  /** When the course's classes are, and its reminders (newer Macs). */
+  courseSchedule?: unknown;
 };
 
 /**

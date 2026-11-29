@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import {
@@ -10,7 +10,7 @@ import {
   Spacing,
   Typography,
 } from "@/constants/theme";
-import { clipUri } from "@/mac-link/lessons";
+import { clipUri, useClipsVersion } from "@/mac-link/lessons";
 import { useReviewOutbox } from "@/mac-link/schedule";
 import { formatSize } from "@/note/mac-progress";
 import { createStyleHook, useColors } from "@/settings/theme-provider";
@@ -18,9 +18,12 @@ import { createStyleHook, useColors } from "@/settings/theme-provider";
 import { type ClipPlayer, useClipPlayer } from "./clip-player";
 import { inlineMathToText, latexToText } from "./latex-text";
 import { describeLastReview, lastReview } from "./lesson-model";
+import { askForReminderPermission } from "./reminders";
+import { parseCourseSchedule } from "./reminders-model";
 import { piecesFor, type ReviewClip } from "./review-plan";
 import type { LessonSheet, PhoneSheetDocument } from "./sheet";
 import type { PhoneLesson } from "./use-lesson";
+import { walkMinutes } from "./walk-model";
 
 /**
  * A lesson's study sheet on the phone: the same sheet as on the Mac, in one
@@ -61,7 +64,21 @@ function ReviewCard({
   const styles = useStyles();
   const router = useRouter();
   const outbox = useReviewOutbox();
+  // The walk's audio arriving shows its button.
+  useClipsVersion();
   const plan = lesson.review?.plan;
+  const walk = lesson.review?.phone?.walk ?? null;
+  const canWalk = Boolean(
+    walk && lesson.mac && clipUri(sessionId, walk.clipId),
+  );
+  const schedule = parseCourseSchedule(lesson.settings?.courseSchedule);
+  const remindsHere = Boolean(
+    schedule && (schedule.reviewReminder.enabled || schedule.warmup.enabled),
+  );
+  // The course has reminders: ask once that Android may show them.
+  useEffect(() => {
+    if (remindsHere) void askForReminderPermission();
+  }, [remindsHere]);
   const last = lastReview(
     lesson.mac?.reviews ?? [],
     outbox.filter((entry) => entry.session_id === sessionId),
@@ -109,6 +126,23 @@ function ReviewCard({
             <Text style={styles.longLabel}>10 min</Text>
           </Pressable>
         </View>
+      )}
+      {plan && walk && canWalk && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Start the walk review"
+          accessibilityHint="Plays the review as audio, for headphones and the screen off"
+          onPress={() => router.push(`/walk/${sessionId}`)}
+          style={({ pressed }) => [
+            styles.walkButton,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Ionicons name="headset-outline" size={18} color="#F1EFE7" />
+          <Text style={styles.longLabel}>
+            Walk review · {walkMinutes(walk)} min
+          </Text>
+        </Pressable>
       )}
       {last && (
         <Text style={styles.reviewMeta}>
@@ -506,23 +540,27 @@ function StoredLine({
   lesson: PhoneLesson;
 }) {
   const styles = useStyles();
-  const clips = (lesson.mac?.clips ?? []).filter((clip) =>
+  const present = (lesson.mac?.clips ?? []).filter((clip) =>
     clipUri(sessionId, clip.id),
   );
+  // The walk review's audio is one file, not a teacher clip.
+  const clips = present.filter((clip) => !clip.id.startsWith("walk-"));
+  const walk = present.length > clips.length;
   if (!lesson.sheet && !lesson.review) return null;
+  const size = present.reduce((sum, clip) => sum + clip.size, 0);
   const parts = [
     lesson.sheet ? "the sheet" : null,
     lesson.review ? "the review" : null,
+    walk ? "the walk review" : null,
     clips.length > 0
-      ? `${clips.length} clip${clips.length === 1 ? "" : "s"} · ${formatSize(
-          clips.reduce((sum, clip) => sum + clip.size, 0),
-        )}`
+      ? `${clips.length} clip${clips.length === 1 ? "" : "s"}`
       : null,
   ].filter(Boolean);
-  const missing = (lesson.mac?.clips.length ?? 0) - clips.length;
+  const missing = (lesson.mac?.clips.length ?? 0) - present.length;
   return (
     <Text style={styles.stored}>
       On this phone: {parts.join(", ")}
+      {size > 0 ? ` · ${formatSize(size)}` : ""}
       {missing > 0 ? `. ${missing} more clips come with the next sync.` : "."}
     </Text>
   );
@@ -571,6 +609,18 @@ const useStyles = createStyleHook((Colors) => ({
     borderCurve: CornerCurve.squircle,
   },
   longLabel: { ...Typography.bodyStrong, color: "#F1EFE7" },
+  walkButton: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.md,
+    borderWidth: 1,
+    borderColor: "#4B6A58",
+    borderRadius: Radius.control,
+    borderCurve: CornerCurve.squircle,
+  },
   reviewMeta: { ...Typography.caption, color: "#B5C2B9" },
   pressed: { opacity: 0.6 },
   summary: { ...Typography.body, color: Colors.ink },

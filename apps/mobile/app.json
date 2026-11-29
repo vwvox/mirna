@@ -122,7 +122,7 @@
         {
           "microphonePermission": "Mirna uses the microphone to record your meetings and voice notes.",
           "enableBackgroundRecording": true,
-          "enableBackgroundPlayback": false
+          "enableBackgroundPlayback": true
         }
       ],
       [

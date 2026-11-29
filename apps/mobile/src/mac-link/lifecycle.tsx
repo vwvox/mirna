@@ -1,5 +1,6 @@
 import { AppState } from "react-native";
 
+import { refreshReminders } from "@/lesson/reminders";
 import { useMountEffect } from "@/lib/use-mount-effect";
 
 import { syncBackgroundJob } from "./background";
@@ -23,6 +24,8 @@ export function MacLinkLifecycle() {
     };
 
     void syncBackgroundJob();
+    // Reviews done since, or a day gone by: the reminders follow.
+    void refreshReminders();
     void opened();
     const subscription = AppState.addEventListener("change", (state) => {
       const wasActive = active;

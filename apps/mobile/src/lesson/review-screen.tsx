@@ -16,6 +16,7 @@ import { sendRecordingsToMac } from "@/mac-link/sender";
 import { formatClock } from "@/note/mac-progress";
 
 import { type ClipPlayer, useClipPlayer } from "./clip-player";
+import { refreshReminders } from "./reminders";
 import { Focus, PieceView } from "./review-pieces";
 import {
   checkedOutcome,
@@ -140,7 +141,11 @@ function ReviewPlayer({
     };
     // Saved here first; the sync after it is only a try.
     void queuePhoneReview({ sessionId, macSessionId, run })
-      .then(() => sendRecordingsToMac("open"))
+      .then(() => {
+        // Reviewed: its reminders go.
+        void refreshReminders();
+        return sendRecordingsToMac("open");
+      })
       .catch((error: unknown) => {
         console.warn("[lesson] review not saved", error);
       });

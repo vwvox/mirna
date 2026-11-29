@@ -16,6 +16,7 @@ import { defaultSummaryDocumentId } from "@anlg/utils/session";
 
 import { isCapturingSession, isRecordingNow } from "@/audio/capture-lifecycle";
 import { execute, executeTransaction } from "@/db";
+import { afterLessonSync } from "@/lesson/reminders";
 import {
   diagnosticsFileUri,
   logDiagnostic,
@@ -440,6 +441,8 @@ export async function requestNoteJob(
 /**
  * Reviews played here go to the Mac, then the teacher clips of the newest
  * lessons come back (in the same sync that brought their sheet and review).
+ * Then the review reminders are set again: alarms, so nothing has to ask
+ * the Mac in the background.
  */
 async function syncLessons(connection: Connection) {
   try {
@@ -454,6 +457,7 @@ async function syncLessons(connection: Connection) {
     console.warn("[mac-link] clips not fetched", error);
     logDiagnosticError("lesson_clips_failed", error, {}, "warning");
   }
+  await afterLessonSync();
 }
 
 /**

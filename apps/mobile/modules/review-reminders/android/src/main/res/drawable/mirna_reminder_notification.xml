@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mirna's one-colour mark (two ridges and the sun), as the status bar icon
+     of review reminders. Android tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="112"
+    android:viewportHeight="112">
+  <group android:translateY="1.25">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M6,74 L17,63 L28,67 L43,48 L54,56 L66,44 L82,58 L93,53 L106,62"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="9" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M6,92 L20,80 L33,86 L52,71 L65,81 L80,75 L106,89"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="9" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M65,24 A11,11 0 1,0 87,24 A11,11 0 1,0 65,24 Z" />
+  </group>
+</vector>

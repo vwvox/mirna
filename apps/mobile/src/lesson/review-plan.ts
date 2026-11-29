@@ -1,6 +1,7 @@
 // The review plan as the Mac makes it (the wire format). The Mac's
 // apps/desktop/src/lesson/review/types.ts is the source; keep this in step.
 // The phone never makes or changes a plan: it plays the Mac's.
+import { type PhoneReview, parsePhoneReview } from "./walk-model.ts";
 
 export type ReviewOutcome = "missed" | "shaky" | "knew";
 export type ReviewLength = 5 | 10;
@@ -109,6 +110,8 @@ export type ReviewPlanDocument = {
   generatedAt: string;
   model: string | null;
   sourceHash: string;
+  /** What is due and the walk review, from Macs that make them. */
+  phone: PhoneReview | null;
 };
 
 export type ReviewResult = {
@@ -145,7 +148,9 @@ export function parseReviewPlanDocument(
 ): ReviewPlanDocument | null {
   if (!json) return null;
   try {
-    const document = JSON.parse(json) as Partial<ReviewPlanDocument>;
+    const document = JSON.parse(json) as Partial<ReviewPlanDocument> & {
+      phone?: unknown;
+    };
     const plan = document.plan;
     if (!plan || plan.version !== 1 || !Array.isArray(plan.pieces)) return null;
     return {
@@ -158,6 +163,7 @@ export function parseReviewPlanDocument(
       generatedAt: String(document.generatedAt ?? ""),
       model: typeof document.model === "string" ? document.model : null,
       sourceHash: String(document.sourceHash ?? ""),
+      phone: parsePhoneReview(document.phone),
     };
   } catch {
     return null;
