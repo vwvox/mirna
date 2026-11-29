@@ -3,7 +3,7 @@ source: apps/cli/src/mcp.rs
 expression: "canonicalize_json(serde_json::json!({\n    \"protocol_version\": info.protocol_version, \"instructions\":\n    info.instructions, \"tools\": tools, \"resource_templates\": templates,\n}))"
 ---
 {
-  "instructions": "Local access to Anarlog meeting data. Start with list_meetings to resolve a meeting_id; to scope work to a project or client, call list_folders and pass a returned path as folder_path. Then call get_meeting for notes, summaries, participants, and action items. Request transcript pages with get_meeting_transcript and continue with pagination.next_offset; each page is capped at 500 words. Use get_recurring_meeting_history for series context. Use export_meeting only when the task needs the complete record including transcripts. To persist an edit, call propose_summary_edit or propose_memo_edit; the result stays pending until a human applies it in the desktop app. List or inspect staged work with list_proposals and get_proposal. decline_proposal discards a pending proposal without changing the meeting. Never invent meeting titles, dates, or ids. If list_meetings returns no meetings, say so. Never access SQLite directly, or claim a proposal was applied. Documentation: https://docs.anarlog.so",
+  "instructions": "Read-only access to the person's Mirna notes: meetings, calls, lessons and voice notes recorded and kept on their own computer. Start with search to find what was said about something; quote passages and say which note and time each came from. Use list_meetings and list_folders to browse, get_meeting for a note's summary, participants and action items, and get_meeting_transcript for pages of its transcript. Some notes, transcripts or folders may be held back by the person's settings in Mirna; never guess at them. To change a note, call propose_summary_edit or propose_memo_edit: it waits for the person to accept it in Mirna. Never invent meeting titles, dates or quotes, and never claim an edit was applied.",
   "protocol_version": "2026-07-28",
   "resource_templates": [
     {
@@ -897,60 +897,6 @@ expression: "canonicalize_json(serde_json::json!({\n    \"protocol_version\": in
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Get durable recording import processing_status, summary_status and error. A failed summary preserves the meeting and transcript. queued requires the desktop app to run.",
-      "inputSchema": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "properties": {
-          "job_id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "job_id"
-        ],
-        "type": "object"
-      },
-      "name": "get_recording_import",
-      "outputSchema": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "properties": {
-          "error": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "job_id": {
-            "type": "string"
-          },
-          "meeting_id": {
-            "type": "string"
-          },
-          "processing_status": {
-            "type": "string"
-          },
-          "summary_status": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "job_id",
-          "meeting_id",
-          "processing_status",
-          "summary_status"
-        ],
-        "title": "RecordingImport",
-        "type": "object"
-      },
-      "title": "Get recording import"
-    },
-    {
-      "annotations": {
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": true
-      },
       "description": "List meetings in the same recurring series as the supplied meeting, newest first, with pagination metadata.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1100,79 +1046,6 @@ expression: "canonicalize_json(serde_json::json!({\n    \"protocol_version\": in
         "type": "object"
       },
       "title": "Get recurring meeting history"
-    },
-    {
-      "annotations": {
-        "destructiveHint": false,
-        "idempotentHint": false,
-        "openWorldHint": true,
-        "readOnlyHint": false
-      },
-      "description": "Create a meeting from a local audio file using the running Mirna desktop app and its configured providers. May send audio to the configured transcription provider and use paid quota. file_path is on this computer, not a remote host. Returns durable job and meeting IDs. Reuse request_key on retries; poll get_recording_import until done or failed.",
-      "inputSchema": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "properties": {
-          "file_path": {
-            "type": "string"
-          },
-          "folder_path": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "request_key": {
-            "description": "Reuse this key when retrying submission. A different request needs a new key.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "title": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "file_path"
-        ],
-        "type": "object"
-      },
-      "name": "import_recording",
-      "outputSchema": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "properties": {
-          "error": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "job_id": {
-            "type": "string"
-          },
-          "meeting_id": {
-            "type": "string"
-          },
-          "processing_status": {
-            "type": "string"
-          },
-          "summary_status": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "job_id",
-          "meeting_id",
-          "processing_status",
-          "summary_status"
-        ],
-        "title": "RecordingImport",
-        "type": "object"
-      },
-      "title": "Import recording"
     },
     {
       "annotations": {
@@ -1817,6 +1690,110 @@ expression: "canonicalize_json(serde_json::json!({\n    \"protocol_version\": in
         "type": "object"
       },
       "title": "Propose summary edit"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Search every Mirna note the person shares for what was said or written: transcripts (with speaker and time), summaries and typed notes. mode \"words\" matches the exact words, \"meaning\" finds the same idea in other words or another language (needs Mirna's on-device model), \"both\" (default) does both. Returns passages with meeting_id, title, date, speaker and time; quote them and say which note and time each came from.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "limit": {
+            "description": "How many passages to return, 1 to 25 (default 10).",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "mode": {
+            "description": "\"words\", \"meaning\" or \"both\" (the default).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "query": {
+            "description": "What to look for, in the words the person would use.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "search",
+      "outputSchema": {
+        "$defs": {
+          "SearchPassage": {
+            "properties": {
+              "date": {
+                "description": "When the note happened, ISO 8601.",
+                "type": "string"
+              },
+              "kind": {
+                "description": "transcript, summary or note.",
+                "type": "string"
+              },
+              "meeting_id": {
+                "type": "string"
+              },
+              "speaker": {
+                "description": "Who said it, for transcript passages.",
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "time": {
+                "description": "Where in the recording, as m:ss.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "meeting_id",
+              "title",
+              "date",
+              "kind",
+              "speaker",
+              "text"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "meaning_search": {
+            "description": "Whether the search also matched by meaning.",
+            "type": "boolean"
+          },
+          "passages": {
+            "items": {
+              "$ref": "#/$defs/SearchPassage"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "passages",
+          "meaning_search"
+        ],
+        "title": "SearchToolOutput",
+        "type": "object"
+      },
+      "title": "Search what was said"
     }
   ]
 }

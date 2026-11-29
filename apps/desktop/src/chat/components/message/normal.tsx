@@ -20,6 +20,7 @@ import {
   MessageContainer,
   useFlatDisclosure,
 } from "./shared";
+import { CitationPill, linkCitations, useRegisterCitations } from "./citations";
 import { MessageTimestamp } from "./timestamp";
 import { Tool } from "./tool";
 import type { Part } from "./types";
@@ -44,6 +45,7 @@ export function NormalMessage({
   handleReload?: () => void;
 }) {
   const { t } = useLingui();
+  useRegisterCitations(message);
   const isUser = message.role === "user";
   const activityParts = isUser ? [] : message.parts.filter(isActivityPart);
   const activityRunning = activityParts.some((part) =>
@@ -269,6 +271,17 @@ const chatComponents = {
       <p className="mb-1.5 last:mb-0">{props.children as React.ReactNode}</p>
     );
   },
+  a: (props: React.AnchorHTMLAttributes<HTMLAnchorElement>) => {
+    const href = props.href ?? "";
+    if (href.startsWith("#cite-")) {
+      return <CitationPill refId={href.slice("#cite-".length)} scope="chat" />;
+    }
+    return (
+      <a href={href} target="_blank" rel="noreferrer" className="underline">
+        {props.children as React.ReactNode}
+      </a>
+    );
+  },
 } as const;
 
 function Text({ part }: { part: Extract<Part, { type: "text" }> }) {
@@ -283,7 +296,7 @@ function Text({ part }: { part: Extract<Part, { type: "text" }> }) {
       isAnimating={isAnimating}
       linkSafety={{ enabled: false }}
     >
-      {part.text}
+      {linkCitations(part.text)}
     </Streamdown>
   );
 }

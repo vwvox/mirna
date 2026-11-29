@@ -29,6 +29,7 @@ import { shouldShowSessionTopAudioPlayer } from "./top-audio-player";
 import { getSessionEvent } from "./utils";
 
 import * as AudioPlayer from "~/audio-player";
+import { MomentSeeker } from "~/recall/moment";
 import { LessonBoard } from "~/lesson/components/lesson-board";
 import { useLessonSession } from "~/lesson/queries";
 import { isLockedFlag } from "~/lock/flag";
@@ -133,6 +134,7 @@ function UnlockedTabContentNote({
       ) : null}
       <SearchProvider>
         <AudioPlayer.Provider sessionId={tab.id} url={audioUrl ?? ""}>
+          <MomentSeeker sessionId={tab.id} audioReady={Boolean(audioUrl)} />
           <TabContentNoteInner
             tab={tab}
             standaloneWindow={standaloneWindow}

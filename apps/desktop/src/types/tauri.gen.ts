@@ -152,6 +152,62 @@ async installAgentSkill(agent: SkillAgent) : Promise<Result<SkillAgentStatus, st
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+async recallSearch(input: SearchInput) : Promise<Result<SearchResult, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("recall_search", { input }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async recallStatus() : Promise<Result<RecallStatus, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("recall_status") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async recallDownloadModel() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("recall_download_model") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async otherAppsOverview() : Promise<Result<OtherAppsOverview, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("other_apps_overview") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async otherAppsSetSettings(settings: OtherAppsSettings) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("other_apps_set_settings", { settings }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async otherAppsConnect(client: OtherAppClient) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("other_apps_connect", { client }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async otherAppsDisconnect(client: OtherAppClient) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("other_apps_disconnect", { client }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 }
 }
 
@@ -165,10 +221,56 @@ async installAgentSkill(agent: SkillAgent) : Promise<Result<SkillAgentStatus, st
 
 /** user-defined types **/
 
+export type ActivityEntry = { at: string; app: string; action: string; detail: string; meetingId?: string | null; meetingTitle?: string | null }
 export type EmbeddedCliState = "installed" | "missing" | "conflict" | "unsupported" | "resource_missing"
 export type EmbeddedCliStatus = { supported: boolean; commandName: string; installPath: string; state: EmbeddedCliState; details: string | null }
+export type MatchKind = "words" | "meaning" | "both"
+export type MomentWord = { text: string; startMs: number; endMs: number }
+export type OtherAppClient = "claude_desktop" | "claude_code"
+export type OtherAppStatus = { client: OtherAppClient; installed: boolean; connected: boolean; lastAsked: string | null }
+export type OtherAppsOverview = { settings: OtherAppsSettings; clients: OtherAppStatus[]; 
+/**
+ * The command other apps run, `<path> mcp`.
+ */
+command: string; activity: ActivityEntry[] }
+export type OtherAppsSettings = { enabled: boolean; folders: string[] | null; summaries: boolean; transcripts: boolean; people: boolean }
+export type PassageKind = "transcript" | "summary" | "note"
+export type RecallHit = { passageId: string; sessionId: string; sessionTitle: string; sessionKind: string; 
+/**
+ * When the note happened (its start, else when it was made), ISO 8601.
+ */
+sessionDate: string; folderPath: string; kind: PassageKind; startMs: number | null; endMs: number | null; 
+/**
+ * Where to start playing to hear the matched words, and where to stop.
+ */
+momentMs: number | null; momentEndMs: number | null; speaker: string; humanId: string; text: string; snippet: SnippetPart[]; 
+/**
+ * The words of the moment with their times, to follow along as it plays.
+ */
+momentWords: MomentWord[]; matched: MatchKind; wordsMatched: number; wordsTotal: number; score: number }
+export type RecallStatus = { modelDownloaded: boolean; modelLoaded: boolean; modelSizeBytes: number; downloading: boolean; downloadedBytes: number; error: string | null; notes: number; passages: number; embedded: number }
+export type SearchInput = { query: string; mode: SearchMode; limit?: number | null; 
+/**
+ * Only these notes.
+ */
+sessionIds?: string[] | null; 
+/**
+ * Only notes in these folders (and their subfolders).
+ */
+folderPaths?: string[] | null; 
+/**
+ * Only transcript, summary or note passages.
+ */
+kinds?: PassageKind[] | null }
+export type SearchMode = "words" | "meaning" | "both"
+export type SearchResult = { hits: RecallHit[]; 
+/**
+ * False when meaning was asked for but the model isn't on this Mac.
+ */
+modelReady: boolean; searchedNotes: number; searchedPassages: number }
 export type SkillAgent = "claude_code" | "codex" | "cursor" | "opencode"
 export type SkillAgentStatus = { agent: SkillAgent; displayName: string; detected: boolean; installed: boolean; skillPath: string }
+export type SnippetPart = { text: string; hit: boolean }
 
 /** tauri-specta globals **/
 

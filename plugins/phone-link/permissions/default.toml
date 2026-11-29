@@ -15,4 +15,5 @@ permissions = [
   "allow-export-clips",
   "allow-list-reviews",
   "allow-remove-review",
+  "allow-export-walk-review",
 ]

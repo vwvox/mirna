@@ -1,9 +1,10 @@
 # MCP tools and resources
 
-Cloud MCP is read-only. Local MCP adds `list_folders` and proposal tools, which insert or decline staged edits; they never apply those edits to the meeting.
+Mirna's MCP server only reads, and only while the person has turned on Settings › Privacy › Other apps. It can be limited to some folders, and to summaries or transcripts; locked notes and audio are never shared. Proposal tools stage edits that wait for the person; they never apply them.
 
 | Tool                            | Use                                                                                                                        |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `search`                        | Find what was said or written, by exact `words`, by `meaning` (other words or another language), or `both`. Start here. Quote passages with their note and time. |
 | `list_meetings`                 | Find recent meetings by title, ID fragment, or recurring series. An empty list means none matched; do not invent meetings. |
 | `list_folders`                  | List local meeting folder paths. Pass a returned `path` as `list_meetings` `folder_path` to include its subfolders.        |
 | `get_meeting`                   | Read metadata, canonical note, summaries, participants, and action items.                                                  |
@@ -29,9 +30,3 @@ Available resources:
 - `anarlog://series/{series_id}`
 
 Prefer tools when the workflow needs structured JSON. Use resources when the client needs concise Markdown or plain-text context. Transcript resources default to 200 words (cap 500) and return plain text only.
-
-## Local recording import
-
-For an explicitly requested audio import, use local `import_recording` with `file_path`, optional `title`, an existing `folder_path`, and a stable `request_key` for submission retries. The updated desktop app must be open on the same machine and database. It creates a real meeting and runs configured transcription and summary providers, which may incur charges and receive audio. Hosted MCP cannot read a local file path or import it.
-
-Persist `meeting_id` and `job_id`, then poll `get_recording_import` with `job_id`. Do not equate submission with completion. Check both `processing_status` and `summary_status`; `skipped_no_model` and `skipped_too_short` mean no summary was generated. Failure preserves completed meeting data. Reusing a request key returns the existing job, even after failure; do not silently resubmit with a new key. Local `get_meeting` includes the same status in `recording_import`.

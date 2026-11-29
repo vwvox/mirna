@@ -6,7 +6,7 @@ import { folderIdForNewNote, useSidebarNotes } from "~/sidebar/note-filter";
 import { listenerStore } from "~/store/zustand/listener/instance";
 import { useTabs } from "~/store/zustand/tabs";
 
-function createNoteSession() {
+export function createNoteSession() {
   const { noteFilter, folderFilter } = useSidebarNotes.getState();
   const folderId = folderIdForNewNote(noteFilter, folderFilter);
   return folderId === undefined

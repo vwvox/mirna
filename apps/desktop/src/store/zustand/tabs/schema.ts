@@ -31,6 +31,8 @@ export type TabInput =
   | SupportedWindowTabInput
   | { type: "automations" }
   | { type: "folders" }
+  | { type: "ask" }
+  | { type: "promises" }
   | { type: "shared_sessions"; id: string }
   | { type: "shared_note_preview"; id: string };
 
@@ -61,6 +63,7 @@ export type SettingsTab =
   | "crm"
   | "developers"
   | "privacy"
+  | "other_apps"
   | "permissions"
   | "dictionary"
   | "dictation"
@@ -87,6 +90,7 @@ const normalizeSettingsTab = (
     case "crm":
     case "developers":
     case "privacy":
+    case "other_apps":
     case "permissions":
     case "dictionary":
     case "dictation":
@@ -141,6 +145,8 @@ export type Tab =
     })
   | (BaseTab & { type: "automations" })
   | (BaseTab & { type: "folders" })
+  | (BaseTab & { type: "ask" })
+  | (BaseTab & { type: "promises" })
   | (BaseTab & {
       type: "humans";
       id: string;
@@ -217,6 +223,10 @@ export const getDefaultState = (tab: TabInput): Tab => {
       return { ...base, type: "automations" };
     case "folders":
       return { ...base, type: "folders" };
+    case "ask":
+      return { ...base, type: "ask" };
+    case "promises":
+      return { ...base, type: "promises" };
     case "humans":
       return { ...base, type: "humans", id: tab.id };
     case "organizations":
@@ -280,6 +290,10 @@ export const uniqueIdfromTab = (tab: Tab): string => {
       return `automations`;
     case "folders":
       return `folders`;
+    case "ask":
+      return `ask`;
+    case "promises":
+      return `promises`;
     case "empty":
       return `empty-${tab.slotId}`;
     case "calendar":

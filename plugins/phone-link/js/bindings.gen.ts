@@ -140,6 +140,18 @@ async removeReview(sessionId: string, id: string) : Promise<Result<null, string>
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * Builds a lesson's walk review for the phones as one MP3 clip, `walk-<id>`,
+ * replacing any older one. The English is spoken by the Mac's own voice.
+ */
+async exportWalkReview(sessionId: string, audioPath: string, walkId: string, intro: string, steps: WalkStepInput[], voice: string | null) : Promise<Result<WalkExport, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("plugin:phone-link|export_walk_review", { sessionId, audioPath, walkId, intro, steps, voice }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 }
 }
 
@@ -257,6 +269,18 @@ lesson?: PublishedLesson | null }
 export type PublishedReview = { id: string; ended_at: string; device: string; length: number; right: number; total: number }
 export type PublishedTranscript = { id: string; started_at_ms: number; ended_at_ms: number | null; memo: string; words_json: string; speaker_hints_json: string }
 export type RecordingUpdate = { type: "processing"; stage: string; session_id: string | null } | { type: "done"; session_id: string; title: string | null; summary_md: string | null } | { type: "failed"; error: string; session_id: string | null } | { type: "requeue" }
+export type WalkExport = { clip: PublishedClip; introEndMs: number; steps: WalkStepTimes[] }
+export type WalkStepInput = { 
+/**
+ * "say": the English, a pause, the teacher. "meaning": the teacher, a
+ * pause, the English.
+ */
+kind: string; 
+/**
+ * What the Mac's voice says.
+ */
+english: string; clip: ClipCut }
+export type WalkStepTimes = { startMs: number; promptEndMs: number; turnEndMs: number; endMs: number }
 
 /** tauri-specta globals **/
 

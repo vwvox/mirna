@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { CaretDown } from "@anlg/ui/components/icons";
 
 import { useCourseLessons } from "../queries";
+import { CourseScheduleSection } from "./course-schedule";
 
 /** Whether a folder holds lessons, so its page is a course. */
 export function useIsCourse(folderPath: string): boolean {
@@ -28,7 +29,7 @@ export function CourseSettingsFold({
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-5 py-3 font-semibold [&::-webkit-details-marker]:hidden">
         <Trans>Course settings</Trans>
         <span className="text-muted-foreground text-sm font-normal">
-          <Trans>Context for the AI, materials and sharing</Trans>
+          <Trans>Class times, context for the AI, materials and sharing</Trans>
         </span>
         <CaretDown
           aria-hidden
@@ -36,6 +37,7 @@ export function CourseSettingsFold({
         />
       </summary>
       <div className="flex flex-col gap-6 border-t px-5 pt-4 pb-5">
+        <CourseScheduleSection folderPath={folderPath} />
         {children}
       </div>
     </details>

@@ -111,6 +111,7 @@ pub fn check<R: tauri::Runtime, T: tauri::Manager<R>>(manager: &T) -> EmbeddedCl
 // user put something else at the install path and a background task must not
 // replace it.
 #[cfg(not(feature = "app-store"))]
+#[allow(dead_code)]
 pub fn spawn_auto_install<R: tauri::Runtime>(app_handle: tauri::AppHandle<R>) {
     tauri::async_runtime::spawn_blocking(move || {
         let status = check(&app_handle);

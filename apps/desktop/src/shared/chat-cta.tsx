@@ -10,11 +10,14 @@ export function ChatCTA({
   label,
   ariaLabel,
   scope,
+  onOpen,
 }: {
   label?: ReactNode;
   ariaLabel?: string;
   /** What the question covers, shown as a chip: "This note", "All notes". */
   scope?: ReactNode;
+  /** Opens somewhere else than the floating chat (Home opens the Ask page). */
+  onOpen?: () => void;
 }) {
   const { t } = useLingui();
   const { chat } = useShell();
@@ -22,6 +25,10 @@ export function ChatCTA({
   const resolvedLabel = label ?? t`Ask anything`;
 
   const handleClick = () => {
+    if (onOpen) {
+      onOpen();
+      return;
+    }
     chat.sendEvent({ type: "OPEN" });
   };
 
@@ -78,14 +85,16 @@ export function ChatCTA({
 export function FloatingChatCTA({
   label,
   scope,
+  onOpen,
 }: {
   label?: ReactNode;
   scope?: ReactNode;
+  onOpen?: () => void;
 }) {
   return (
     <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 flex h-10 w-[min(640px,calc(100cqw_-_2rem))] max-w-[calc(100%-2rem)] -translate-x-1/2 items-end justify-center pb-0">
       <div className="pointer-events-auto max-w-full">
-        <ChatCTA label={label} scope={scope} />
+        <ChatCTA label={label} scope={scope} onOpen={onOpen} />
       </div>
     </div>
   );

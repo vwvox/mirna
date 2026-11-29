@@ -18,6 +18,7 @@ Default permissions for the plugin
 - `allow-export-clips`
 - `allow-list-reviews`
 - `allow-remove-review`
+- `allow-export-walk-review`
 
 ## Permission Table
 
@@ -102,6 +103,32 @@ Enables the export_logs command without any pre-configured scope.
 <td>
 
 Denies the export_logs command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`phone-link:allow-export-walk-review`
+
+</td>
+<td>
+
+Enables the export_walk_review command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`phone-link:deny-export-walk-review`
+
+</td>
+<td>
+
+Denies the export_walk_review command without any pre-configured scope.
 
 </td>
 </tr>

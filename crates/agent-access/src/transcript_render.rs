@@ -55,6 +55,61 @@ pub fn render_transcripts_markdown(export: &MeetingExport) -> String {
         .join("\n\n")
 }
 
+/// One rendered transcript turn with its moment in the note's audio.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TimedSegment {
+    /// Milliseconds from the start of the note's first recording.
+    pub start_ms: i64,
+    pub end_ms: i64,
+    pub speaker_label: String,
+    /// The person the turn was assigned to, when one was.
+    pub human_id: Option<String>,
+    pub text: String,
+    /// Word timings in the same time base, for cutting long turns.
+    pub words: Vec<TimedWord>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TimedWord {
+    pub start_ms: i64,
+    pub end_ms: i64,
+    pub text: String,
+}
+
+/// The transcript as speaker turns with their times, in the same time base
+/// the desktop player uses (the earliest recording starts at 0). Transcripts
+/// without word-level data are left out: they have no moments to point at.
+pub fn render_timed_segments(export: &MeetingExport) -> Vec<TimedSegment> {
+    let renderable = export
+        .transcripts
+        .iter()
+        .filter_map(normalize_transcript)
+        .collect::<Vec<_>>();
+    if renderable.is_empty() {
+        return Vec::new();
+    }
+    let request = build_render_request(export, renderable);
+    render_transcript_segments(request)
+        .into_iter()
+        .map(|segment| TimedSegment {
+            start_ms: segment.start_ms,
+            end_ms: segment.end_ms.max(segment.start_ms),
+            speaker_label: segment.speaker_label,
+            human_id: segment.key.speaker_human_id.filter(|id| !id.is_empty()),
+            text: segment.text,
+            words: segment
+                .words
+                .into_iter()
+                .map(|word| TimedWord {
+                    start_ms: word.start_ms,
+                    end_ms: word.end_ms.max(word.start_ms),
+                    text: word.text,
+                })
+                .collect(),
+        })
+        .collect()
+}
+
 pub(crate) fn render_flat_transcripts(transcripts: &[Transcript]) -> String {
     transcripts
         .iter()

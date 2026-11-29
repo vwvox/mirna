@@ -6,6 +6,7 @@ mod commands;
 mod db;
 mod error;
 mod mcp;
+mod other_apps;
 mod output;
 
 pub use cli::Args;
@@ -95,8 +96,13 @@ pub async fn run(mut args: Args) -> Result<u8> {
             commands::proposals::run(&db, command, json).await?
         }
         cli::Command::Mcp => {
+            let path = db::resolve_path(&args)?;
+            let dir = path
+                .parent()
+                .map(std::path::Path::to_path_buf)
+                .unwrap_or_default();
             let db = std::sync::Arc::new(db::open_write(&args).await?);
-            mcp::serve(db).await?
+            mcp::serve(db, dir).await?
         }
     }
 

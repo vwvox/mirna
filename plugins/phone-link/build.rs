@@ -13,6 +13,7 @@ const COMMANDS: &[&str] = &[
     "export_clips",
     "list_reviews",
     "remove_review",
+    "export_walk_review",
 ];
 
 fn main() {

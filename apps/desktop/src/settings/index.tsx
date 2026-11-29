@@ -19,6 +19,7 @@ import { SettingsDictionary } from "~/settings/dictionary";
 import { SettingsBilling } from "~/settings/general/billing";
 import { SettingsHydrationBoundary } from "~/settings/hydration-boundary";
 import { SettingsImports } from "~/settings/imports";
+import { SettingsOtherApps } from "~/settings/other-apps";
 import { SettingsPrivacy } from "~/settings/privacy";
 import { SettingsReferrals } from "~/settings/referrals";
 import { SettingsPhone } from "~/settings/phone";
@@ -84,6 +85,8 @@ function SettingsView({ tab }: { tab: Extract<Tab, { type: "settings" }> }) {
         return <SettingsPermissions />;
       case "privacy":
         return <SettingsPrivacy />;
+      case "other_apps":
+        return <SettingsOtherApps />;
       case "developers":
         return <SettingsDevelopers />;
       case "dictionary":

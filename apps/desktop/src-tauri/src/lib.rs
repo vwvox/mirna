@@ -6,6 +6,8 @@ mod db;
 mod embedded_cli;
 mod ext;
 mod meeting_browser;
+mod other_apps;
+mod recall;
 mod search_index;
 mod startup;
 mod store;
@@ -498,9 +500,11 @@ pub fn main() {
             }
 
             search_index::spawn(app_handle.clone(), db.clone());
+            recall::spawn(app_handle.clone(), db.clone());
 
-            #[cfg(not(feature = "app-store"))]
-            embedded_cli::spawn_auto_install(app_handle);
+            // The `mirna` command is installed when the person turns on
+            // Settings › Privacy › Other apps, not on every launch.
+            let _ = app_handle;
 
             Ok(())
         })
@@ -731,6 +735,13 @@ fn make_specta_builder<R: tauri::Runtime>() -> tauri_specta::Builder<R> {
             commands::install_embedded_cli::<tauri::Wry>,
             commands::list_skill_agents,
             commands::install_agent_skill,
+            commands::recall_search::<tauri::Wry>,
+            commands::recall_status::<tauri::Wry>,
+            commands::recall_download_model::<tauri::Wry>,
+            commands::other_apps_overview::<tauri::Wry>,
+            commands::other_apps_set_settings::<tauri::Wry>,
+            commands::other_apps_connect::<tauri::Wry>,
+            commands::other_apps_disconnect,
         ])
         .error_handling(tauri_specta::ErrorHandlingMode::Result)
 }

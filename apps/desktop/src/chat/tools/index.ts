@@ -31,6 +31,7 @@ import {
 } from "./note-files";
 import { buildSearchCalendarEventsTool } from "./search-calendar-events";
 import { buildSearchContactsTool } from "./search-contacts";
+import { buildSearchPassagesTool } from "./search-passages";
 import { buildSearchMeetingsTool } from "./search-meetings";
 import { buildApplySessionCorrectionTool } from "./session-correction";
 import type {
@@ -130,6 +131,10 @@ export const buildChatTools = (
   find_related_meetings: withToolLogging(
     "find_related_meetings",
     withProAccess(buildFindRelatedMeetingsTool(deps), access),
+  ),
+  search_passages: withToolLogging(
+    "search_passages",
+    buildSearchPassagesTool(deps),
   ),
   search_meetings: withToolLogging(
     "search_meetings",
@@ -232,6 +237,10 @@ type LocalTools = {
         reasons: string[];
       }>;
     };
+  };
+  search_passages: {
+    input: InferToolInput<ReturnType<typeof buildSearchPassagesTool>>;
+    output: InferToolOutput<ReturnType<typeof buildSearchPassagesTool>>;
   };
   search_meetings: {
     input: {

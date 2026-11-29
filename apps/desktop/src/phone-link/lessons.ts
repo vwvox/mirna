@@ -27,7 +27,10 @@ import {
 import { defaultLessonTitle } from "~/lesson/title";
 import type { LessonSettings, LessonSheet } from "~/lesson/types";
 import { loadLessonTranscript } from "~/lesson/use-lesson-segments";
+import { type CourseSchedule, DEFAULT_SCHEDULE, loadSchedules } from "~/lesson/schedule";
+import { loadCourseTeacher } from "~/lesson/start-from-class";
 import { createNamedFolder } from "~/session/folder-catalog";
+import { dueWords, walkId, walkInput, walkIntro, walkSteps } from "./walk";
 import { updateSession } from "~/session/queries";
 
 /** A course is a folder; its name is the folder's last part. */
@@ -296,9 +299,11 @@ export async function lessonForPhone(
   // The phone's 10 minutes end with earlier lessons' words due again, as the
   // Mac's do.
   let review = reviewDocument;
+  let earlierCount = 0;
   if (reviewDocument) {
     try {
       const earlier = await loadEarlierWords(sessionId);
+      earlierCount = earlier.length;
       review = {
         ...reviewDocument,
         plan: withEarlierWords(reviewDocument.plan, earlier),
@@ -308,14 +313,82 @@ export async function lessonForPhone(
     }
   }
 
+  // For the phone's reminders and its hands-free walk review.
+  const teacher = folder ? await loadCourseTeacher(folder).catch(() => null) : null;
+  const schedules: Record<string, CourseSchedule> = await loadSchedules().catch(() => ({}));
+  // A course nobody has set times for still has the reminders its Class times
+  // panel shows as on.
+  const schedule = folder ? (schedules[folder] ?? DEFAULT_SCHEDULE) : undefined;
+  const lessonLabel = number ? `Lesson ${number}` : "this lesson";
+  let walk: Record<string, unknown> | null = null;
+  if (sheetDocument && lessonSubject(settings) === "language") {
+    const steps = walkSteps(sheetDocument.sheet, byItem, {
+      teacher: teacher ?? "your teacher",
+      lessonLabel,
+    });
+    const audio = steps.length >= 3 ? await fsSyncCommands.audioPath(sessionId) : null;
+    if (audio?.status === "ok") {
+      const intro = walkIntro(lessonLabel, teacher ?? "your teacher");
+      const built = await phoneLinkCommands.exportWalkReview(
+        sessionId,
+        audio.data,
+        walkId(steps, intro),
+        intro,
+        walkInput(steps),
+        null,
+      );
+      if (built.status === "ok") {
+        clips = [...clips, built.data.clip];
+        const times = built.data.steps;
+        walk = {
+          version: 1,
+          clipId: built.data.clip.id,
+          introEndMs: built.data.introEndMs,
+          durationMs: (times[times.length - 1]?.endMs ?? 0) + 1_200,
+          steps: steps.map((step, index) => ({
+            id: step.id,
+            kind: step.kind,
+            english: step.english,
+            zh: step.zh,
+            pinyin: step.pinyin,
+            cardId: step.cardId,
+            source: step.source,
+            startMs: times[index]?.startMs ?? 0,
+            promptEndMs: times[index]?.promptEndMs ?? 0,
+            turnEndMs: times[index]?.turnEndMs ?? 0,
+            endMs: times[index]?.endMs ?? 0,
+          })),
+        };
+      } else {
+        console.warn("[phone-link] walk review", built.error);
+      }
+    }
+  }
+  const due = {
+    cards:
+      dueWords(
+        sheetDocument?.sheet ?? null,
+        practice?.cards ?? {},
+        practice?.skipped ?? [],
+        new Date(),
+      ) + earlierCount,
+    fromEarlier: earlierCount,
+    earlierLesson: null,
+    minutes: 5,
+  };
+
   return {
-    settings_json: JSON.stringify(settings),
+    settings_json: JSON.stringify({
+      ...settings,
+      ...(teacher ? { teacher } : {}),
+      ...(schedule ? { courseSchedule: schedule } : {}),
+    }),
     course: folder ? courseName(folder) : null,
     number,
     sheet_json: sheetDocument
       ? JSON.stringify({ ...sheetDocument, clips: byItem })
       : null,
-    review_json: review ? JSON.stringify(review) : null,
+    review_json: review ? JSON.stringify({ ...review, phone: { due, walk } }) : null,
     clips,
     reviews: (practice?.reviews ?? []).slice(-20).map((review) => ({
       id: review.id,

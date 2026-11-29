@@ -21,6 +21,11 @@ import {
   showMeetingEndedPrompt,
 } from "./auto-stop";
 import { cancelAutoStopEndedNotification } from "./auto-stop-notification";
+import {
+  classPromptNow,
+  lessonClassKey,
+  startCourseLesson,
+} from "~/lesson/start-from-class";
 import { inspectionsShowActiveMeetingForApps } from "./meeting-accessibility";
 import {
   getBrowserMeetingPlatform,
@@ -473,6 +478,45 @@ export const useHandleDetectEvents = (store: ListenerStore) => {
 
               if (shouldCaptureMicDetectedTriggerApps()) {
                 captureTriggerApps(ignorableApps);
+                return;
+              }
+
+              // At one of a course's class times, offer the next lesson.
+              const lessonClass = await classPromptNow().catch(() => null);
+              if (lessonClass) {
+                if (lessonClass.whenClassStarts === "nothing") return;
+                if (lessonClass.whenClassStarts === "record") {
+                  await startCourseLesson(lessonClass.folderPath, appIds);
+                  return;
+                }
+                const appName = displayApps[0]
+                  ? getNotificationAppName(displayApps[0])
+                  : "An app";
+                const withTeacher = lessonClass.teacher
+                  ? ` with ${lessonClass.teacher}`
+                  : "";
+                await notificationCommands.showNotification({
+                  key: lessonClassKey(lessonClass.folderPath),
+                  title: `${lessonClass.courseName} class is starting`,
+                  message: `${appName} is using the mic at your class time. Record it as Lesson ${lessonClass.number}${withTeacher}? It stops when the call ends.`,
+                  timeout: { secs: 30, nanos: 0 },
+                  source: {
+                    type: "mic_detected",
+                    app_names: displayApps.map((app) => getNotificationAppName(app)),
+                    app_ids: appIds,
+                    event_ids: [],
+                  },
+                  start_time: null,
+                  participants: null,
+                  event_details: null,
+                  action_label: `Record Lesson ${lessonClass.number}`,
+                  action: null,
+                  action_menu: null,
+                  action_variant: null,
+                  options: ["Just a note"],
+                  footer: null,
+                  icon: notificationIcon,
+                });
                 return;
               }
 

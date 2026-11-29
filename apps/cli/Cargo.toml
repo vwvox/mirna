@@ -9,6 +9,7 @@ path = "src/main.rs"
 
 [dependencies]
 anlg-agent-access = { workspace = true }
+anlg-recall = { workspace = true }
 anlg-db-app = { workspace = true }
 anlg-db-core = { workspace = true }
 anlg-storage = { workspace = true }

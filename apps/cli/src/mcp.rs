@@ -3,17 +3,25 @@ use std::sync::Arc;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::*;
 use rmcp::{
-    ErrorData as McpError, RoleServer, ServerHandler, ServiceExt, service::RequestContext, tool,
+    ErrorData as McpError, RoleServer, ServerHandler, ServiceExt,
+    service::{NotificationContext, RequestContext},
+    tool,
     tool_handler, tool_router,
 };
 use serde::Serialize;
 
 use crate::Error;
+use crate::other_apps::{self, ActivityEntry, OtherAppsSettings};
 use anlg_agent_access as access;
 
 #[derive(Clone)]
 struct AnarlogMcpServer {
     db: Arc<anlg_db_core::Db>,
+    /// Mirna's data folder, where Settings › Other apps is kept.
+    dir: std::path::PathBuf,
+    /// The connected app's name, from its MCP handshake.
+    app: Arc<std::sync::Mutex<String>>,
+    embedder: Arc<tokio::sync::OnceCell<Option<Arc<anlg_recall::Embedder>>>>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -32,47 +40,125 @@ enum ResourceRequest {
 }
 
 impl AnarlogMcpServer {
-    fn new(db: Arc<anlg_db_core::Db>) -> Self {
-        Self { db }
+    fn new(db: Arc<anlg_db_core::Db>, dir: std::path::PathBuf) -> Self {
+        Self {
+            db,
+            dir,
+            app: Arc::new(std::sync::Mutex::new(String::new())),
+            embedder: Arc::new(tokio::sync::OnceCell::new()),
+        }
+    }
+
+    fn app_name(&self) -> String {
+        self.app
+            .lock()
+            .ok()
+            .map(|name| name.clone())
+            .filter(|name| !name.trim().is_empty())
+            .unwrap_or_else(|| "An app".to_string())
+    }
+
+    /// The person's choices in Settings › Privacy › Other apps. Every request
+    /// is refused while it's off.
+    fn allowed(&self) -> std::result::Result<OtherAppsSettings, McpError> {
+        let settings = OtherAppsSettings::load(&self.dir);
+        if !settings.enabled {
+            return Err(McpError::invalid_request(
+                "Other apps can't read Mirna right now. The person can turn this on in Mirna › Settings › Privacy › Other apps.",
+                None,
+            ));
+        }
+        Ok(settings)
+    }
+
+    fn record(&self, action: &str, detail: String, meeting: Option<(&str, &str)>) {
+        other_apps::log(
+            &self.dir,
+            &ActivityEntry {
+                at: other_apps::now_iso(),
+                app: self.app_name(),
+                action: action.to_string(),
+                detail,
+                meeting_id: meeting.map(|(id, _)| id.to_string()),
+                meeting_title: meeting.map(|(_, title)| title.to_string()),
+            },
+        );
+    }
+
+    /// The note's title, if the settings let apps see it.
+    async fn reachable(
+        &self,
+        settings: &OtherAppsSettings,
+        meeting_id: &str,
+    ) -> std::result::Result<String, McpError> {
+        let row: Option<(String, String, i64)> = sqlx::query_as(
+            "SELECT COALESCE(title, ''), COALESCE(folder_path, ''), COALESCE(locked, 0)
+             FROM sessions WHERE id = ? AND deleted_at IS NULL",
+        )
+        .bind(meeting_id)
+        .fetch_optional(self.db.pool())
+        .await
+        .map_err(internal_error)?;
+        match row {
+            Some((title, folder, 0)) if settings.allows_folder(Some(folder.as_str())) => Ok(title),
+            _ => Err(McpError::invalid_params(
+                format!("meeting '{meeting_id}' not found"),
+                None,
+            )),
+        }
+    }
+
+    async fn reachable_ids(
+        &self,
+        settings: &OtherAppsSettings,
+    ) -> std::result::Result<std::collections::HashSet<String>, McpError> {
+        let rows: Vec<(String, String)> = sqlx::query_as(
+            "SELECT id, COALESCE(folder_path, '') FROM sessions
+             WHERE deleted_at IS NULL AND COALESCE(locked, 0) = 0",
+        )
+        .fetch_all(self.db.pool())
+        .await
+        .map_err(internal_error)?;
+        Ok(rows
+            .into_iter()
+            .filter(|(_, folder)| settings.allows_folder(Some(folder.as_str())))
+            .map(|(id, _)| id)
+            .collect())
+    }
+
+    fn trim_meeting(settings: &OtherAppsSettings, meeting: &mut access::Meeting) {
+        if !settings.summaries {
+            meeting.note = None;
+            meeting.summaries.clear();
+        }
+        if !settings.people {
+            for participant in &mut meeting.participants {
+                participant.email.clear();
+                participant.job_title.clear();
+                participant.organization_name.clear();
+                participant.organization_id.clear();
+            }
+        }
+    }
+
+    async fn embedder(&self) -> Option<Arc<anlg_recall::Embedder>> {
+        let dir = anlg_recall::model_dir(&self.dir.join("models"));
+        self.embedder
+            .get_or_init(|| async move {
+                let files = anlg_recall::ModelFiles::in_dir(&dir)?;
+                tokio::task::spawn_blocking(move || anlg_recall::Embedder::load(&files).ok())
+                    .await
+                    .ok()
+                    .flatten()
+                    .map(Arc::new)
+            })
+            .await
+            .clone()
     }
 }
 
 #[tool_router]
 impl AnarlogMcpServer {
-    #[tool(
-        title = "Import recording",
-        description = "Create a meeting from a local audio file using the running Mirna desktop app and its configured providers. May send audio to the configured transcription provider and use paid quota. file_path is on this computer, not a remote host. Returns durable job and meeting IDs. Reuse request_key on retries; poll get_recording_import until done or failed.",
-        output_schema = rmcp::handler::server::tool::schema_for_type::<access::RecordingImport>(),
-        annotations(read_only_hint = false, destructive_hint = false, idempotent_hint = false, open_world_hint = true)
-    )]
-    async fn import_recording(
-        &self,
-        Parameters(input): Parameters<access::ImportRecordingInput>,
-    ) -> std::result::Result<CallToolResult, McpError> {
-        structured(
-            &access::import_recording(self.db.pool(), input)
-                .await
-                .map_err(command_error)?,
-        )
-    }
-
-    #[tool(
-        title = "Get recording import",
-        description = "Get durable recording import processing_status, summary_status and error. A failed summary preserves the meeting and transcript. queued requires the desktop app to run.",
-        output_schema = rmcp::handler::server::tool::schema_for_type::<access::RecordingImport>(),
-        annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false)
-    )]
-    async fn get_recording_import(
-        &self,
-        Parameters(input): Parameters<access::GetRecordingImportInput>,
-    ) -> std::result::Result<CallToolResult, McpError> {
-        structured(
-            &access::get_recording_import(self.db.pool(), &input.job_id)
-                .await
-                .map_err(command_error)?,
-        )
-    }
-
     #[tool(
         title = "List meetings",
         description = "List recent Mirna meetings with pagination metadata. Use query to narrow by title or meeting id and folder_path to scope to a folder and its subfolders, then pass next_offset as offset to continue.",
@@ -88,9 +174,22 @@ impl AnarlogMcpServer {
         &self,
         Parameters(input): Parameters<access::ListMeetingsInput>,
     ) -> std::result::Result<CallToolResult, McpError> {
-        let page = access::list_meetings(self.db.pool(), input)
+        let settings = self.allowed()?;
+        let query = input.query.clone().unwrap_or_default();
+        let mut page = access::list_meetings(self.db.pool(), input)
             .await
             .map_err(command_error)?;
+        let reachable = self.reachable_ids(&settings).await?;
+        page.meetings.retain(|meeting| reachable.contains(&meeting.id));
+        self.record(
+            "list",
+            if query.is_empty() {
+                format!("listed {} notes", page.meetings.len())
+            } else {
+                format!("listed notes matching \u{201c}{query}\u{201d}")
+            },
+            None,
+        );
         structured(&page)
     }
 
@@ -109,9 +208,13 @@ impl AnarlogMcpServer {
         &self,
         Parameters(input): Parameters<access::ListFoldersInput>,
     ) -> std::result::Result<CallToolResult, McpError> {
-        let page = access::list_folders(self.db.pool(), input)
+        let settings = self.allowed()?;
+        let mut page = access::list_folders(self.db.pool(), input)
             .await
             .map_err(command_error)?;
+        page.folders
+            .retain(|folder| settings.allows_folder(Some(folder.path.as_str())));
+        self.record("list", "listed folders".to_string(), None);
         structured(&page)
     }
 
@@ -130,12 +233,17 @@ impl AnarlogMcpServer {
         &self,
         Parameters(input): Parameters<access::GetMeetingInput>,
     ) -> std::result::Result<CallToolResult, McpError> {
-        let meeting = access::get_meeting(self.db.pool(), input)
+        let settings = self.allowed()?;
+        let title = self.reachable(&settings, &input.meeting_id).await?;
+        let meeting_id = input.meeting_id.clone();
+        let mut meeting = access::get_meeting(self.db.pool(), input)
             .await
             .map_err(command_error)?;
+        Self::trim_meeting(&settings, &mut meeting);
         let meeting = access::local_meeting(self.db.pool(), meeting)
             .await
             .map_err(command_error)?;
+        self.record("read", format!("read {title}"), Some((&meeting_id, &title)));
         structured(&meeting)
     }
 
@@ -154,9 +262,23 @@ impl AnarlogMcpServer {
         &self,
         Parameters(input): Parameters<access::GetMeetingTranscriptInput>,
     ) -> std::result::Result<CallToolResult, McpError> {
+        let settings = self.allowed()?;
+        if !settings.transcripts {
+            return Err(McpError::invalid_request(
+                "Transcripts aren't shared with other apps. The person can change this in Mirna › Settings › Privacy › Other apps.",
+                None,
+            ));
+        }
+        let title = self.reachable(&settings, &input.meeting_id).await?;
+        let meeting_id = input.meeting_id.clone();
         let page = access::get_meeting_transcript(self.db.pool(), input)
             .await
             .map_err(command_error)?;
+        self.record(
+            "read",
+            format!("read the transcript of {title}"),
+            Some((&meeting_id, &title)),
+        );
         structured(&page)
     }
 
@@ -175,9 +297,14 @@ impl AnarlogMcpServer {
         &self,
         Parameters(input): Parameters<access::GetRecurringMeetingHistoryInput>,
     ) -> std::result::Result<CallToolResult, McpError> {
-        let page = access::get_recurring_meeting_history(self.db.pool(), input)
+        let settings = self.allowed()?;
+        let title = self.reachable(&settings, &input.meeting_id).await?;
+        let mut page = access::get_recurring_meeting_history(self.db.pool(), input)
             .await
             .map_err(command_error)?;
+        let reachable = self.reachable_ids(&settings).await?;
+        page.meetings.retain(|meeting| reachable.contains(&meeting.id));
+        self.record("list", format!("listed the series of {title}"), None);
         structured(&page)
     }
 
@@ -196,10 +323,103 @@ impl AnarlogMcpServer {
         &self,
         Parameters(input): Parameters<access::GetMeetingInput>,
     ) -> std::result::Result<CallToolResult, McpError> {
-        let export = access::get_meeting_export(self.db.pool(), input.meeting_id)
+        let settings = self.allowed()?;
+        let title = self.reachable(&settings, &input.meeting_id).await?;
+        let meeting_id = input.meeting_id.clone();
+        let mut export = access::get_meeting_export(self.db.pool(), input.meeting_id)
             .await
             .map_err(command_error)?;
+        Self::trim_meeting(&settings, &mut export.meeting);
+        if !settings.transcripts {
+            export.transcripts.clear();
+        }
+        self.record("read", format!("read all of {title}"), Some((&meeting_id, &title)));
         structured(&export)
+    }
+
+    #[tool(
+        title = "Search what was said",
+        output_schema = rmcp::handler::server::tool::schema_for_type::<SearchToolOutput>(),
+        description = "Search every Mirna note the person shares for what was said or written: transcripts (with speaker and time), summaries and typed notes. mode \"words\" matches the exact words, \"meaning\" finds the same idea in other words or another language (needs Mirna's on-device model), \"both\" (default) does both. Returns passages with meeting_id, title, date, speaker and time; quote them and say which note and time each came from.",
+        annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false)
+    )]
+    async fn search(
+        &self,
+        Parameters(input): Parameters<SearchToolInput>,
+    ) -> std::result::Result<CallToolResult, McpError> {
+        let settings = self.allowed()?;
+        let mut kinds = Vec::new();
+        if settings.transcripts {
+            kinds.push(anlg_recall::PassageKind::Transcript);
+        }
+        if settings.summaries {
+            kinds.push(anlg_recall::PassageKind::Summary);
+            kinds.push(anlg_recall::PassageKind::Note);
+        }
+        if kinds.is_empty() {
+            return structured(&SearchToolOutput {
+                passages: Vec::new(),
+                meaning_search: false,
+            });
+        }
+        let mode = match input.mode.as_deref() {
+            Some("words") => anlg_recall::SearchMode::Words,
+            Some("meaning") => anlg_recall::SearchMode::Meaning,
+            _ => anlg_recall::SearchMode::Both,
+        };
+        // Notes changed since the Mac app last indexed them (or it isn't
+        // running) are brought up to date first; it's quick when nothing did.
+        if let Err(error) = anlg_recall::index_changed_sessions(self.db.pool()).await {
+            tracing_log(&format!("recall index: {error}"));
+        }
+        let embedder = if mode == anlg_recall::SearchMode::Words {
+            None
+        } else {
+            self.embedder().await
+        };
+        let result = anlg_recall::search(
+            self.db.pool(),
+            embedder.as_deref(),
+            anlg_recall::SearchInput {
+                query: input.query.clone(),
+                mode,
+                limit: Some(input.limit.unwrap_or(10).clamp(1, 25)),
+                session_ids: None,
+                folder_paths: settings.folders.clone(),
+                kinds: Some(kinds),
+            },
+        )
+        .await
+        .map_err(internal_error)?;
+        let passages: Vec<SearchPassage> = result
+            .hits
+            .iter()
+            .map(|hit| SearchPassage {
+                meeting_id: hit.session_id.clone(),
+                title: hit.session_title.clone(),
+                date: hit.session_date.clone(),
+                kind: hit.kind.as_str().to_string(),
+                speaker: hit.speaker.clone(),
+                time: hit.moment_ms.map(clock),
+                text: hit.text.clone(),
+            })
+            .collect();
+        let notes: std::collections::BTreeSet<&str> =
+            result.hits.iter().map(|hit| hit.session_title.as_str()).collect();
+        self.record(
+            "search",
+            format!(
+                "searched \u{201c}{}\u{201d} and read {} passages from {}",
+                input.query,
+                passages.len(),
+                notes.into_iter().take(3).collect::<Vec<_>>().join(", ")
+            ),
+            None,
+        );
+        structured(&SearchToolOutput {
+            passages,
+            meaning_search: result.model_ready && mode != anlg_recall::SearchMode::Words,
+        })
     }
 
     #[tool(
@@ -217,6 +437,13 @@ impl AnarlogMcpServer {
         &self,
         Parameters(input): Parameters<ProposeSummaryInput>,
     ) -> std::result::Result<CallToolResult, McpError> {
+        let settings = self.allowed()?;
+        let title = self.reachable(&settings, &input.meeting_id).await?;
+        self.record(
+            "suggest",
+            format!("suggested an edit to the summary of {{title}}"),
+            Some((&input.meeting_id, &title)),
+        );
         let proposal = access::create_proposal(
             self.db.pool(),
             access::CreateProposalInput {
@@ -247,6 +474,13 @@ impl AnarlogMcpServer {
         &self,
         Parameters(input): Parameters<ProposeMemoInput>,
     ) -> std::result::Result<CallToolResult, McpError> {
+        let settings = self.allowed()?;
+        let title = self.reachable(&settings, &input.meeting_id).await?;
+        self.record(
+            "suggest",
+            format!("suggested an edit to the typed note of {{title}}"),
+            Some((&input.meeting_id, &title)),
+        );
         let proposal = access::create_proposal(
             self.db.pool(),
             access::CreateProposalInput {
@@ -277,6 +511,7 @@ impl AnarlogMcpServer {
         &self,
         Parameters(input): Parameters<access::ListProposalsInput>,
     ) -> std::result::Result<CallToolResult, McpError> {
+        self.allowed()?;
         let page = access::list_proposals(self.db.pool(), input)
             .await
             .map_err(command_error)?;
@@ -298,6 +533,7 @@ impl AnarlogMcpServer {
         &self,
         Parameters(input): Parameters<access::GetProposalInput>,
     ) -> std::result::Result<CallToolResult, McpError> {
+        self.allowed()?;
         let proposal = access::get_proposal(self.db.pool(), input)
             .await
             .map_err(command_error)?;
@@ -319,6 +555,7 @@ impl AnarlogMcpServer {
         &self,
         Parameters(input): Parameters<access::DeclineProposalInput>,
     ) -> std::result::Result<CallToolResult, McpError> {
+        self.allowed()?;
         let proposal = access::decline_proposal(self.db.pool(), input)
             .await
             .map_err(command_error)?;
@@ -341,6 +578,48 @@ struct ProposeMemoInput {
     content: String,
 }
 
+#[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+struct SearchToolInput {
+    /// What to look for, in the words the person would use.
+    query: String,
+    /// "words", "meaning" or "both" (the default).
+    mode: Option<String>,
+    /// How many passages to return, 1 to 25 (default 10).
+    limit: Option<u32>,
+}
+
+#[derive(Debug, Serialize, schemars::JsonSchema)]
+struct SearchToolOutput {
+    passages: Vec<SearchPassage>,
+    /// Whether the search also matched by meaning.
+    meaning_search: bool,
+}
+
+#[derive(Debug, Serialize, schemars::JsonSchema)]
+struct SearchPassage {
+    meeting_id: String,
+    title: String,
+    /// When the note happened, ISO 8601.
+    date: String,
+    /// transcript, summary or note.
+    kind: String,
+    /// Who said it, for transcript passages.
+    speaker: String,
+    /// Where in the recording, as m:ss.
+    time: Option<String>,
+    text: String,
+}
+
+fn tracing_log(message: &str) {
+    eprintln!("[mirna mcp] {message}");
+}
+
+fn clock(ms: f64) -> String {
+    let total = (ms / 1000.0) as i64;
+    format!("{}:{:02}", total / 60, total % 60)
+}
+
 #[tool_handler]
 impl ServerHandler for AnarlogMcpServer {
     fn get_info(&self) -> ServerInfo {
@@ -351,10 +630,22 @@ impl ServerHandler for AnarlogMcpServer {
                 .build(),
         )
         .with_protocol_version(ProtocolVersion::V_2026_07_28)
-        .with_server_info(Implementation::new("anarlog", crate::VERSION))
+        .with_server_info(Implementation::new("mirna", crate::VERSION))
         .with_instructions(
-            "Local access to Anarlog meeting data. Start with list_meetings to resolve a meeting_id; to scope work to a project or client, call list_folders and pass a returned path as folder_path. Then call get_meeting for notes, summaries, participants, and action items. Request transcript pages with get_meeting_transcript and continue with pagination.next_offset; each page is capped at 500 words. Use get_recurring_meeting_history for series context. Use export_meeting only when the task needs the complete record including transcripts. To persist an edit, call propose_summary_edit or propose_memo_edit; the result stays pending until a human applies it in the desktop app. List or inspect staged work with list_proposals and get_proposal. decline_proposal discards a pending proposal without changing the meeting. Never invent meeting titles, dates, or ids. If list_meetings returns no meetings, say so. Never access SQLite directly, or claim a proposal was applied. Documentation: https://docs.anarlog.so",
+            "Read-only access to the person's Mirna notes: meetings, calls, lessons and voice notes recorded and kept on their own computer. Start with search to find what was said about something; quote passages and say which note and time each came from. Use list_meetings and list_folders to browse, get_meeting for a note's summary, participants and action items, and get_meeting_transcript for pages of its transcript. Some notes, transcripts or folders may be held back by the person's settings in Mirna; never guess at them. To change a note, call propose_summary_edit or propose_memo_edit: it waits for the person to accept it in Mirna. Never invent meeting titles, dates or quotes, and never claim an edit was applied.",
         )
+    }
+
+    async fn on_initialized(&self, context: NotificationContext<RoleServer>) {
+        if let Some(info) = context.peer.peer_info()
+            && let Ok(mut name) = self.app.lock()
+        {
+            *name = info
+                .client_info
+                .title
+                .clone()
+                .unwrap_or_else(|| info.client_info.name.clone());
+        }
     }
 
     async fn list_resources(
@@ -362,6 +653,7 @@ impl ServerHandler for AnarlogMcpServer {
         params: Option<PaginatedRequestParams>,
         _context: RequestContext<RoleServer>,
     ) -> std::result::Result<ListResourcesResult, McpError> {
+        let settings = self.allowed()?;
         let offset = params
             .and_then(|params| params.cursor)
             .map(|cursor| {
@@ -384,9 +676,11 @@ impl ServerHandler for AnarlogMcpServer {
         .await
         .map_err(command_error)?;
         let next_cursor = page.pagination.next_offset.map(|offset| offset.to_string());
+        let reachable = self.reachable_ids(&settings).await?;
         let resources = page
             .meetings
             .into_iter()
+            .filter(|meeting| reachable.contains(&meeting.id))
             .map(|meeting| {
                 let name = if meeting.title.trim().is_empty() {
                     "Untitled meeting".to_string()
@@ -430,13 +724,17 @@ impl ServerHandler for AnarlogMcpServer {
         params: ReadResourceRequestParams,
         _context: RequestContext<RoleServer>,
     ) -> std::result::Result<ReadResourceResponse, McpError> {
+        let settings = self.allowed()?;
         let request = parse_resource_uri(&params.uri)?;
         let contents = match request {
             ResourceRequest::Meeting { meeting_id } => {
-                let meeting =
+                let title = self.reachable(&settings, &meeting_id).await?;
+                self.record("read", format!("read {title}"), Some((&meeting_id, &title)));
+                let mut meeting =
                     access::get_meeting(self.db.pool(), access::GetMeetingInput { meeting_id })
                         .await
                         .map_err(command_error)?;
+                Self::trim_meeting(&settings, &mut meeting);
                 ResourceContents::text(meeting.to_markdown(), params.uri)
                     .with_mime_type("text/markdown")
             }
@@ -445,6 +743,15 @@ impl ServerHandler for AnarlogMcpServer {
                 offset,
                 limit,
             } => {
+                if !settings.transcripts {
+                    return Err(McpError::invalid_request("Transcripts aren't shared with other apps.", None));
+                }
+                let title = self.reachable(&settings, &meeting_id).await?;
+                self.record(
+                    "read",
+                    format!("read the transcript of {title}"),
+                    Some((&meeting_id, &title)),
+                );
                 let page = access::get_meeting_transcript(
                     self.db.pool(),
                     access::GetMeetingTranscriptInput {
@@ -470,9 +777,11 @@ impl ServerHandler for AnarlogMcpServer {
                 )
                 .await
                 .map_err(command_error)?;
+                let reachable = self.reachable_ids(&settings).await?;
                 let text = page
                     .meetings
                     .into_iter()
+                    .filter(|meeting| reachable.contains(&meeting.id))
                     .map(|meeting| {
                         let title = if meeting.title.is_empty() {
                             "Untitled"
@@ -496,8 +805,8 @@ impl ServerHandler for AnarlogMcpServer {
     }
 }
 
-pub async fn serve(db: Arc<anlg_db_core::Db>) -> crate::Result<()> {
-    let running = AnarlogMcpServer::new(db)
+pub async fn serve(db: Arc<anlg_db_core::Db>, dir: std::path::PathBuf) -> crate::Result<()> {
+    let running = AnarlogMcpServer::new(db, dir)
         .serve(rmcp::transport::stdio())
         .await
         .map_err(|error| Error::operation("start MCP server", error.to_string()))?;
@@ -589,6 +898,18 @@ fn command_error(error: access::Error) -> McpError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A server whose Settings › Other apps are on, as after the person turns
+    /// them on. The folder lives as long as the test process.
+    fn test_server(db: anlg_db_core::Db) -> AnarlogMcpServer {
+        let dir = tempfile::tempdir().unwrap().keep();
+        std::fs::write(
+            dir.join(other_apps::SETTINGS_FILE),
+            r#"{"enabled":true,"summaries":true,"transcripts":true,"people":true}"#,
+        )
+        .unwrap();
+        AnarlogMcpServer::new(Arc::new(db), dir)
+    }
     use rmcp::transport::{IntoTransport, Transport};
     use serde_json::Value;
 
@@ -625,7 +946,7 @@ mod tests {
         .execute(db.pool())
         .await
         .unwrap();
-        let server = AnarlogMcpServer::new(Arc::new(db));
+        let server = test_server(db);
 
         let result = server
             .list_meetings(Parameters(access::ListMeetingsInput {
@@ -676,6 +997,75 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn other_apps_settings_gate_scope_and_log_every_request() {
+        let db = anlg_db_core::Db::connect_memory_plain().await.unwrap();
+        anlg_db_app::prepare_schema(&db).await.unwrap();
+        sqlx::query(
+            "INSERT INTO sessions (id, title, started_at, folder_path, locked)
+             VALUES ('m1', 'Lunch with Marta', '2026-11-12', 'Podcast', 0),
+                    ('m2', 'Roadmap sync', '2026-11-18', 'Work', 0),
+                    ('m3', 'Private', '2026-11-19', 'Podcast', 1)",
+        )
+        .execute(db.pool())
+        .await
+        .unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let server = AnarlogMcpServer::new(Arc::new(db), dir.path().to_path_buf());
+
+        // Off until the person turns it on.
+        assert!(server.list_meetings(Parameters(Default::default())).await.is_err());
+
+        std::fs::write(
+            dir.path().join(other_apps::SETTINGS_FILE),
+            r#"{"enabled":true,"folders":["Podcast"],"summaries":true,"transcripts":false}"#,
+        )
+        .unwrap();
+        let page = server
+            .list_meetings(Parameters(Default::default()))
+            .await
+            .unwrap()
+            .structured_content
+            .unwrap();
+        let ids: Vec<&str> = page["meetings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|meeting| meeting["id"].as_str().unwrap())
+            .collect();
+        assert_eq!(ids, vec!["m1"], "Work is out of scope and m3 is locked");
+
+        for hidden in ["m2", "m3"] {
+            assert!(
+                server
+                    .get_meeting(Parameters(access::GetMeetingInput {
+                        meeting_id: hidden.into()
+                    }))
+                    .await
+                    .is_err()
+            );
+        }
+        assert!(
+            server
+                .get_meeting_transcript(Parameters(access::GetMeetingTranscriptInput {
+                    meeting_id: "m1".into(),
+                    offset: None,
+                    limit: None,
+                }))
+                .await
+                .is_err(),
+            "transcripts are switched off"
+        );
+        server
+            .get_meeting(Parameters(access::GetMeetingInput { meeting_id: "m1".into() }))
+            .await
+            .unwrap();
+
+        let log = std::fs::read_to_string(dir.path().join(other_apps::ACTIVITY_FILE)).unwrap();
+        assert!(log.contains("read Lunch with Marta"));
+        assert_eq!(log.lines().count(), 2);
+    }
+
+    #[tokio::test]
     async fn client_server_handshake_lists_tools_and_resources() {
         let db = anlg_db_core::Db::connect_memory_plain().await.unwrap();
         anlg_db_app::prepare_schema(&db).await.unwrap();
@@ -686,7 +1076,7 @@ mod tests {
         .await
         .unwrap();
         let (server_transport, client_transport) = tokio::io::duplex(64 * 1024);
-        let server = AnarlogMcpServer::new(Arc::new(db));
+        let server = test_server(db);
         let info = server.get_info();
         let server_handle = tokio::spawn(async move { server.serve(server_transport).await });
 
@@ -717,14 +1107,13 @@ mod tests {
                 "get_meeting",
                 "get_meeting_transcript",
                 "get_proposal",
-                "get_recording_import",
                 "get_recurring_meeting_history",
-                "import_recording",
                 "list_folders",
                 "list_meetings",
                 "list_proposals",
                 "propose_memo_edit",
                 "propose_summary_edit",
+                "search",
             ]
         );
         let mcp_skill = include_str!("../../../skills/anarlog/references/mcp.md");
@@ -812,10 +1201,10 @@ mod tests {
 
     #[tokio::test]
     async fn current_client_discovers_and_lists_tools_without_initialize() {
-        let db = Arc::new(anlg_db_core::Db::connect_memory_plain().await.unwrap());
+        let db = anlg_db_core::Db::connect_memory_plain().await.unwrap();
         anlg_db_app::prepare_schema(&db).await.unwrap();
         let (server_transport, client_transport) = tokio::io::duplex(64 * 1024);
-        let server = AnarlogMcpServer::new(db);
+        let server = test_server(db);
         let server_task =
             tokio::spawn(async move { server.serve(server_transport).await.unwrap() });
         let mut client = IntoTransport::<rmcp::RoleClient, _, _>::into_transport(client_transport);
@@ -855,7 +1244,7 @@ mod tests {
         let tools = client.receive().await.unwrap();
         let tools = serde_json::to_value(tools).unwrap();
         assert_eq!(tools["result"]["resultType"], "complete");
-        assert_eq!(tools["result"]["tools"].as_array().unwrap().len(), 13);
+        assert_eq!(tools["result"]["tools"].as_array().unwrap().len(), 12);
 
         drop(client);
         server_task.await.unwrap().cancel().await.unwrap();

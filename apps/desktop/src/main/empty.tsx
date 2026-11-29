@@ -27,12 +27,14 @@ export function TabContentEmpty({
 }: {
   tab: Extract<Tab, { type: "empty" }>;
 }) {
+  const openCurrent = useTabs((state) => state.openCurrent);
   return (
     <StandardContentWrapper
       floatingButton={
         <FloatingChatCTA
           label={<Trans>Ask about your notes</Trans>}
           scope={<Trans>All notes</Trans>}
+          onOpen={() => openCurrent({ type: "ask" })}
         />
       }
     >

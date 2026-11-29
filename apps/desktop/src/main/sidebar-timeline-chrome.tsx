@@ -4,11 +4,13 @@ import { memo, type ReactNode } from "react";
 
 import {
   GraduationCap,
+  Handshake,
   House,
   MagnifyingGlass,
   Microphone,
   PencilSimpleLine,
   SidebarSimple,
+  UsersThree,
 } from "@anlg/ui/components/icons";
 import { cn } from "@anlg/utils";
 
@@ -20,6 +22,7 @@ import {
   SidebarScopeMenu,
 } from "~/sidebar/note-filter-menu";
 import { useSidebarUpcomingMeetingStatus } from "~/sidebar/timeline/upcoming-meeting";
+import { useOpenPromiseCount } from "~/promises/queries";
 import { useTabs } from "~/store/zustand/tabs";
 
 export const SidebarTimelineChromeWithUpcomingMeeting = memo(
@@ -99,6 +102,41 @@ function SidebarTimelineChrome({
   );
 }
 
+function SidebarPageRow({
+  icon,
+  label,
+  count,
+  active,
+  onClick,
+}: {
+  icon: ReactNode;
+  label: ReactNode;
+  count?: number;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-current={active ? "page" : undefined}
+      onClick={onClick}
+      className={cn([
+        "-mx-1 -mt-1.5 flex h-8 items-center gap-2 rounded-lg px-2 text-left text-[13.5px] font-medium transition-colors",
+        active
+          ? "bg-accent text-foreground"
+          : "text-muted-foreground hover:bg-accent hover:text-foreground",
+        "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-hidden",
+      ])}
+    >
+      {icon}
+      <span className="flex-1">{label}</span>
+      {count ? (
+        <span className="text-muted-foreground font-mono text-xs">{count}</span>
+      ) : null}
+    </button>
+  );
+}
+
 /** Record, a blank note and search, under the title bar of the expanded sidebar. */
 export function SidebarPrimaryActions({
   onNewNote,
@@ -113,6 +151,11 @@ export function SidebarPrimaryActions({
   const searchShortcut = isMac ? "⌘K" : "Ctrl K";
   const homeShortcut = isMac ? "⌘⇧H" : "Ctrl Shift H";
   const onHome = useTabs((state) => state.currentTab?.type === "empty");
+  const onPromises = useTabs((state) => state.currentTab?.type === "promises");
+  const onPeople = useTabs((state) =>
+    ["contacts", "humans"].includes(state.currentTab?.type ?? ""),
+  );
+  const openPromises = useOpenPromiseCount();
   const openCurrent = useTabs((state) => state.openCurrent);
 
   return (
@@ -190,6 +233,19 @@ export function SidebarPrimaryActions({
         <House size={16} aria-hidden />
         <Trans>Home</Trans>
       </button>
+      <SidebarPageRow
+        icon={<Handshake size={16} aria-hidden />}
+        label={<Trans>Promises</Trans>}
+        count={openPromises}
+        active={onPromises}
+        onClick={() => openCurrent({ type: "promises" })}
+      />
+      <SidebarPageRow
+        icon={<UsersThree size={16} aria-hidden />}
+        label={<Trans>People</Trans>}
+        active={onPeople}
+        onClick={() => openCurrent({ type: "contacts" })}
+      />
       <SidebarCourses />
       <div className="-mx-1 flex items-center">
         <SidebarScopeMenu />

@@ -9,7 +9,10 @@
 - **Records without a meeting bot.** It captures your microphone and the computer's audio, so it works with Zoom, Meet, Teams, WhatsApp, or a conversation in the room.
 - **Transcribes on your Mac** with Parakeet, or Qwen3-ASR when it hears a language Parakeet doesn't know (Chinese, say). Whisper (whisper.cpp) is also available. Without headphones, Mirna takes what your mic picked up from your speakers out of your side of the transcript.
 - **Writes notes from your rough notes and the transcript**, using a local model through Ollama, LM Studio or Apple Intelligence, or a cloud model you connect with your own API key.
-- **Answers questions** about a meeting with the same model.
+- **Remembers.** ⌘K finds what was said in every transcript, by the exact words or, with a small model on your Mac, by meaning (even across languages). Ask about your notes and each point of the answer names its note and moment, with a ▶ to hear it.
+- **Keeps track of promises** (who said they'd do what, and by when), each with the moment it was said, and can copy yours to Apple Reminders.
+- **Knows your people:** a page per person with what you talk about, what's open between you, and a short brief before you meet again.
+- **Lessons:** class times per course, a prompt to record the next lesson when class starts, a study sheet, practice and a review, and on your phone, reminders and a hands-free walk review in your teacher's voice.
 
 ## Privacy
 
@@ -23,7 +26,9 @@ Mirna is built to keep recordings, transcripts and notes on your device.
   - the API hosts of AI and speech providers you connect with your own key
 
   Everything else is refused.
-- **Model downloads** (Parakeet, Qwen3-ASR, Whisper and GGUF) come from Hugging Face when you start them. The small language-identification model Mirna uses to pick an engine downloads the first time Parakeet transcribes.
+- **Model downloads** (Parakeet, Qwen3-ASR, Whisper and GGUF) come from Hugging Face when you start them. The small language-identification model Mirna uses to pick an engine downloads the first time Parakeet transcribes. The search-by-meaning model (multilingual-e5-small, about 135 MB) downloads only when you ask for it in ⌘K.
+- **Asking about your notes** sends your question and the few passages Mirna found to the AI you picked, never whole transcripts or audio. With a local model, nothing leaves the Mac.
+- **Other apps** (Settings › Privacy › Other apps) is off until you turn it on. When on, AI apps on this Mac such as Claude Desktop can search and read the folders you choose, through Mirna's MCP server; locked notes and audio are never shared, and every request is listed. What those apps read goes to their own AI company.
 
 ## Run it (development)
 

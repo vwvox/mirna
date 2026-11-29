@@ -4,6 +4,7 @@ mod proposals;
 mod recording_import;
 pub use recording_import::*;
 mod transcript_render;
+pub use transcript_render::{TimedSegment, TimedWord, render_timed_segments};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -345,6 +346,9 @@ pub async fn list_meetings(pool: &SqlitePool, input: ListMeetingsInput) -> Resul
     })?;
     let has_more = meetings.len() > limit as usize;
     meetings.truncate(limit as usize);
+    // Locked notes stay out of reach of chat and other apps.
+    let locked = locked_session_ids(pool).await?;
+    meetings.retain(|session| !locked.contains(&session.id));
     let meetings = meetings
         .into_iter()
         .map(MeetingListItem::from)
@@ -355,6 +359,20 @@ pub async fn list_meetings(pool: &SqlitePool, input: ListMeetingsInput) -> Resul
         meetings,
         pagination,
     })
+}
+
+/// Ids of locked notes, which chat and other apps must never read.
+pub async fn locked_session_ids(pool: &SqlitePool) -> Result<std::collections::HashSet<String>> {
+    let ids: Vec<String> = sqlx::query_scalar(
+        "SELECT id FROM sessions WHERE deleted_at IS NULL AND COALESCE(locked, 0) != 0",
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(|source| Error::Database {
+        action: "list locked meetings",
+        source,
+    })?;
+    Ok(ids.into_iter().collect())
 }
 
 pub async fn list_folders(pool: &SqlitePool, input: ListFoldersInput) -> Result<FolderPage> {
@@ -417,7 +435,9 @@ pub async fn get_meeting(pool: &SqlitePool, input: GetMeetingInput) -> Result<Me
         source,
     })?;
 
-    let session = session.ok_or_else(|| Error::NotFound(format!("meeting '{meeting_id}'")))?;
+    let session = session
+        .filter(|session| session.locked == 0)
+        .ok_or_else(|| Error::NotFound(format!("meeting '{meeting_id}'")))?;
     let summaries = documents
         .into_iter()
         .filter(|document| matches!(document.kind.as_str(), "summary" | "template_output"))
@@ -454,7 +474,7 @@ pub async fn get_meeting_transcript(
             action: "load meeting",
             source,
         })?
-        .is_some();
+        .is_some_and(|session| session.locked == 0);
     if !exists {
         return Err(Error::NotFound(format!("meeting '{}'", input.meeting_id)));
     }

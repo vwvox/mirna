@@ -35,6 +35,21 @@ vi.mock("~/session/queries", () => ({
   useSessionSummaries: () => mocks.sessions,
 }));
 
+vi.mock("~/recall/api", () => ({
+  meaningReady: () => false,
+  useDownloadRecallModel: () => async () => {},
+  useMomentRequest: (selector: (state: { set: () => void }) => unknown) =>
+    selector({ set: () => {} }),
+  useRecallStatus: () => null,
+}));
+
+vi.mock("~/recall/search-groups", () => ({
+  playHit: () => {},
+  RecallGroups: () => null,
+  usePeopleMatches: () => [],
+  useRecallHits: () => ({ data: undefined }),
+}));
+
 vi.mock("~/shared-notes/cache", () => ({
   useDurableSharedNotes: () => mocks.notes,
 }));
@@ -151,7 +166,7 @@ describe("OpenNoteDialog", () => {
   it("opens a matching page from the global navigator", () => {
     render(<OpenNoteDialog open onOpenChange={mocks.onOpenChange} />);
 
-    fireEvent.change(screen.getByPlaceholderText("Search notes and pages..."), {
+    fireEvent.change(screen.getByPlaceholderText("Search what was said, notes and pages…"), {
       target: { value: "contact" },
     });
     fireEvent.click(screen.getByRole("option", { name: "Contacts" }));
@@ -163,7 +178,7 @@ describe("OpenNoteDialog", () => {
   it("opens a matching settings sub-page", () => {
     render(<OpenNoteDialog open onOpenChange={mocks.onOpenChange} />);
 
-    fireEvent.change(screen.getByPlaceholderText("Search notes and pages..."), {
+    fireEvent.change(screen.getByPlaceholderText("Search what was said, notes and pages…"), {
       target: { value: "transcription" },
     });
     fireEvent.click(screen.getByRole("option", { name: /Transcription/ }));
@@ -177,7 +192,7 @@ describe("OpenNoteDialog", () => {
   it("shows an empty state when no pages or notes match", () => {
     render(<OpenNoteDialog open onOpenChange={mocks.onOpenChange} />);
 
-    fireEvent.change(screen.getByPlaceholderText("Search notes and pages..."), {
+    fireEvent.change(screen.getByPlaceholderText("Search what was said, notes and pages…"), {
       target: { value: "zzzz" },
     });
 

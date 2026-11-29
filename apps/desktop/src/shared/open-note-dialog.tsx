@@ -27,6 +27,21 @@ import {
 import { cn } from "@anlg/utils";
 
 import { trackAnalyticsEvent } from "~/analytics";
+import {
+  meaningReady,
+  type RecallHit,
+  type RecallMode,
+  useDownloadRecallModel,
+  useMomentRequest,
+  useRecallStatus,
+} from "~/recall/api";
+import {
+  type PersonResult,
+  playHit,
+  RecallGroups,
+  usePeopleMatches,
+  useRecallHits,
+} from "~/recall/search-groups";
 import { useAuth } from "~/auth";
 import { useBillingAccess } from "~/auth/billing-context";
 import { useSessionSummaries } from "~/session/queries";
@@ -36,6 +51,24 @@ import { useSettingsNavGroups } from "~/sidebar/settings-nav-groups";
 import { type TabInput, useTabs } from "~/store/zustand/tabs";
 
 const MAX_RECENT_DISPLAY = 5;
+const MODE_KEY = "mirna.search.mode";
+
+function storedMode(): RecallMode | null {
+  try {
+    const value = localStorage.getItem(MODE_KEY);
+    return value === "words" || value === "meaning" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function storeMode(mode: RecallMode) {
+  try {
+    localStorage.setItem(MODE_KEY, mode);
+  } catch {
+    // Remembering the choice is a convenience.
+  }
+}
 
 interface OpenNoteDialogProps {
   open: boolean;
@@ -128,6 +161,22 @@ export function OpenNoteDialog({
 
   const sessions = useSessionSummaries();
   const sharedNotes = useDurableSharedNotes(session?.user.id);
+  const recallStatus = useRecallStatus();
+  const downloadModel = useDownloadRecallModel();
+  const canMean = meaningReady(recallStatus);
+  const [chosenMode, setChosenMode] = useState<RecallMode | null>(storedMode);
+  const mode: RecallMode =
+    chosenMode === "words" || !canMean ? "words" : "meaning";
+  const pickMode = (next: RecallMode) => {
+    setChosenMode(next);
+    storeMode(next);
+  };
+  // Similar meaning also keeps exact-word hits, labelled as such.
+  const recall = useRecallHits(query, mode === "meaning" ? "both" : "words");
+  const hits: RecallHit[] = query.trim().length >= 2 ? (recall.data?.hits ?? []) : [];
+  const people = usePeopleMatches(query);
+  const [selectedValue, setSelectedValue] = useState("");
+  const requestMoment = useMomentRequest((state) => state.set);
 
   const pageResults = useMemo<PageResult[]>(
     () => [
@@ -249,6 +298,8 @@ export function OpenNoteDialog({
   }, [otherNotes, query]);
 
   const hasAnyResults =
+    hits.length > 0 ||
+    people.length > 0 ||
     filteredPages.length > 0 ||
     filteredRecentSessions.length > 0 ||
     filteredOtherNotes.length > 0;
@@ -311,6 +362,39 @@ export function OpenNoteDialog({
     },
     [handleOpenChange, openCurrent, query],
   );
+
+  const handleOpenHit = useCallback(
+    (hit: RecallHit) => {
+      handleOpenChange(false);
+      if (hit.kind === "transcript" && hit.momentMs != null) {
+        requestMoment({
+          sessionId: hit.sessionId,
+          startMs: hit.momentMs,
+          endMs: hit.momentEndMs ?? hit.momentMs + 8_000,
+        });
+        openCurrent({
+          type: "sessions",
+          id: hit.sessionId,
+          state: { view: { type: "transcript" }, autoStart: null },
+        });
+        return;
+      }
+      openCurrent({ type: "sessions", id: hit.sessionId });
+    },
+    [handleOpenChange, openCurrent, requestMoment],
+  );
+
+  const handleOpenPerson = useCallback(
+    (person: PersonResult) => {
+      handleOpenChange(false);
+      openCurrent({ type: "humans", id: person.id });
+    },
+    [handleOpenChange, openCurrent],
+  );
+
+  const selectedHit = selectedValue.startsWith("hit-")
+    ? hits.find((hit) => `hit-${hit.passageId}` === selectedValue)
+    : undefined;
 
   const handleSelectPage = useCallback(
     (page: PageResult) => {
@@ -395,7 +479,7 @@ export function OpenNoteDialog({
           />
         }
         className={cn([
-          "top-[15%] w-full max-w-lg -translate-y-0 gap-0 border-0 bg-transparent px-4 py-0 shadow-none sm:rounded-none",
+          "top-[9%] w-full max-w-[760px] -translate-y-0 gap-0 border-0 bg-transparent px-4 py-0 shadow-none sm:rounded-none",
           "data-[state=closed]:animate-none data-[state=open]:animate-none",
           "[&>button:last-child]:hidden",
         ])}
@@ -420,19 +504,57 @@ export function OpenNoteDialog({
             "overflow-hidden",
           ])}
         >
-          <CommandPrimitive shouldFilter={false} className="flex flex-col">
-            <div className="border-border/60 flex items-center gap-3 border-b px-4 py-3">
-              <MagnifyingGlass className="text-muted-foreground h-4 w-4 shrink-0" />
+          <CommandPrimitive
+            shouldFilter={false}
+            className="flex flex-col"
+            value={selectedValue}
+            onValueChange={setSelectedValue}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && event.shiftKey && selectedHit) {
+                event.preventDefault();
+                playHit(selectedHit);
+              }
+            }}
+          >
+            <div className="border-border/60 bg-card flex flex-wrap items-center gap-3 border-b px-[18px] py-3.5">
+              <MagnifyingGlass className="text-muted-foreground h-5 w-5 shrink-0" />
               <CommandPrimitive.Input
                 ref={focusInput}
                 value={query}
                 onValueChange={setQuery}
-                placeholder={t`Search notes and pages...`}
+                placeholder={t`Search what was said, notes and pages…`}
                 className={cn([
-                  "flex-1 bg-transparent text-sm",
+                  "min-w-0 flex-1 bg-transparent text-[19px]",
                   "placeholder:text-muted-foreground outline-hidden",
                 ])}
               />
+              <div
+                role="group"
+                aria-label={t`Match`}
+                className="bg-muted inline-flex rounded-[10px] p-[3px]"
+              >
+                {(
+                  [
+                    ["words", t`Exact words`],
+                    ["meaning", t`Similar meaning`],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={mode === value}
+                    onClick={() => pickMode(value)}
+                    className={cn([
+                      "h-[34px] rounded-lg px-3 text-[13px] font-semibold whitespace-nowrap transition-colors",
+                      mode === value
+                        ? "bg-card text-mirna-serra shadow-[0_1px_2px_rgba(47,52,49,0.12)]"
+                        : "text-muted-foreground",
+                    ])}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
               <button
                 aria-label={t`Close`}
                 onClick={() => handleOpenChange(false)}
@@ -448,7 +570,22 @@ export function OpenNoteDialog({
               </button>
             </div>
 
-            <CommandPrimitive.List className="max-h-80 overflow-y-auto p-2">
+            <SearchHint
+              mode={mode}
+              chosenMeaning={chosenMode === "meaning"}
+              status={recallStatus}
+              onDownload={() => void downloadModel()}
+            />
+
+            <CommandPrimitive.List className="max-h-[min(560px,62vh)] overflow-y-auto px-2.5 pt-2 pb-3">
+              {!isQueryEmpty ? (
+                <RecallGroups
+                  hits={hits}
+                  people={people}
+                  onOpenHit={handleOpenHit}
+                  onOpenPerson={handleOpenPerson}
+                />
+              ) : null}
               {!hasAnyResults ? (
                 <CommandPrimitive.Empty className="text-muted-foreground py-6 text-center text-sm">
                   <Trans>No results found.</Trans>
@@ -506,7 +643,11 @@ export function OpenNoteDialog({
                             <div className="bg-accent mx-2 h-px" />
                           )}
                           <div className="text-muted-foreground px-2 py-1.5 text-xs font-medium tracking-wider uppercase">
-                            <Trans>All Notes</Trans>
+                            {isQueryEmpty ? (
+                              <Trans>All Notes</Trans>
+                            ) : (
+                              <Trans>Note titles</Trans>
+                            )}
                           </div>
                         </div>
                       }
@@ -539,9 +680,90 @@ export function OpenNoteDialog({
                 </>
               )}
             </CommandPrimitive.List>
+            <div className="border-border/60 bg-muted/60 text-muted-foreground flex flex-wrap items-center gap-3.5 border-t px-[18px] py-2.5 text-xs">
+              <span className="inline-flex items-center gap-1">
+                <kbd className="border-border rounded-[5px] border border-b-2 px-1 font-mono text-[11px]">↑</kbd>
+                <kbd className="border-border rounded-[5px] border border-b-2 px-1 font-mono text-[11px]">↓</kbd>
+                <Trans>move</Trans>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <kbd className="border-border rounded-[5px] border border-b-2 px-1 font-mono text-[11px]">↵</kbd>
+                <Trans>open at that moment</Trans>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <kbd className="border-border rounded-[5px] border border-b-2 px-1 font-mono text-[11px]">⇧↵</kbd>
+                <Trans>play</Trans>
+              </span>
+              <span className="text-mirna-serra ml-auto font-semibold">
+                <Trans>Searched on this Mac</Trans>
+              </span>
+            </div>
           </CommandPrimitive>
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function SearchHint({
+  mode,
+  chosenMeaning,
+  status,
+  onDownload,
+}: {
+  mode: RecallMode;
+  chosenMeaning: boolean;
+  status: ReturnType<typeof useRecallStatus>;
+  onDownload: () => void;
+}) {
+  const megabytes = Math.round((status?.modelSizeBytes ?? 135_000_000) / 1_000_000);
+  let body: React.ReactNode;
+  if (mode === "meaning") {
+    body = (
+      <Trans>
+        Similar meaning finds where something was talked about, even in other
+        words or another language. A small model on this Mac does it.
+      </Trans>
+    );
+  } else if (status?.downloading) {
+    const done = Math.round((status.downloadedBytes / Math.max(1, status.modelSizeBytes)) * 100);
+    body = <Trans>Getting the model for similar meaning: {done}%</Trans>;
+  } else if (status?.modelLoaded && status.embedded < status.passages) {
+    body = (
+      <Trans>
+        Reading your notes for similar meaning: {status.embedded} of{" "}
+        {status.passages} passages.
+      </Trans>
+    );
+  } else if (chosenMeaning || !status?.modelDownloaded) {
+    body = (
+      <span>
+        <Trans>
+          Exact words matches what was said, word for word, in every
+          transcript, note and summary. Similar meaning needs a {megabytes} MB
+          model on this Mac, from Hugging Face.
+        </Trans>{" "}
+        <button
+          type="button"
+          onClick={onDownload}
+          className="text-mirna-serra font-semibold underline underline-offset-2"
+        >
+          <Trans>Download it</Trans>
+        </button>
+        {status?.error ? <span className="text-mirna-terra"> {status.error}</span> : null}
+      </span>
+    );
+  } else {
+    body = (
+      <Trans>
+        Exact words matches what was said, word for word, in every transcript,
+        note and summary.
+      </Trans>
+    );
+  }
+  return (
+    <div className="border-border/60 bg-muted/60 text-muted-foreground border-b px-[18px] py-2.5 text-xs leading-[1.45]">
+      {body}
+    </div>
   );
 }

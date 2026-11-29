@@ -41,6 +41,12 @@ const TabContentSharedNotePreview = lazy(async () => ({
 const TabContentTask = lazy(async () => ({
   default: (await import("~/task")).TabContentTask,
 }));
+const TabContentAsk = lazy(async () => ({
+  default: (await import("~/recall/ask-page")).TabContentAsk,
+}));
+const TabContentPromises = lazy(async () => ({
+  default: (await import("~/promises/page")).TabContentPromises,
+}));
 const TabContentTemplate = lazy(async () => ({
   default: (await import("~/templates")).TabContentTemplate,
 }));
@@ -59,6 +65,12 @@ function LazyTabContent({ tab }: { tab: Tab }) {
   }
   if (tab.type === "folders") {
     return <TabContentFolders />;
+  }
+  if (tab.type === "ask") {
+    return <TabContentAsk />;
+  }
+  if (tab.type === "promises") {
+    return <TabContentPromises />;
   }
   if (tab.type === "sessions") {
     return <TabContentNote tab={tab} />;

@@ -53,6 +53,7 @@ fn make_specta_builder<R: tauri::Runtime>() -> tauri_specta::Builder<R> {
             commands::export_clips::<tauri::Wry>,
             commands::list_reviews::<tauri::Wry>,
             commands::remove_review::<tauri::Wry>,
+            commands::export_walk_review::<tauri::Wry>,
         ])
         .events(tauri_specta::collect_events![PhoneLinkEvent])
         .error_handling(tauri_specta::ErrorHandlingMode::Result)

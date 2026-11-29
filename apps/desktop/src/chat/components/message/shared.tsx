@@ -51,6 +51,7 @@ export function MessageBubble({
 
   return (
     <div
+      data-bubble={variant}
       className={cn([
         "select-text-deep overflow-wrap-anywhere max-w-full min-w-0 text-sm",
         variant === "user" &&

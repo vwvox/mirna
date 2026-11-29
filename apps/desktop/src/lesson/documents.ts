@@ -10,7 +10,8 @@ export type LessonDocumentKind =
   | "lesson_sheet"
   | "lesson_practice"
   | "lesson_fixes"
-  | "lesson_review";
+  | "lesson_review"
+  | "promises";
 
 type BodyRow = { body: string; source_hash: string };
 

@@ -147,6 +147,7 @@ anlg-transcribe-soniqo = { path = "crates/transcribe-soniqo", package = "transcr
 anlg-transcribe-speechanalyzer = { path = "crates/transcribe-speechanalyzer", package = "transcribe-speechanalyzer" }
 anlg-transcribe-whisper-local = { path = "crates/transcribe-whisper-local", package = "transcribe-whisper-local" }
 anlg-transcript = { path = "crates/transcript", package = "transcript" }
+anlg-recall = { path = "crates/recall", package = "recall" }
 anlg-transcription-core = { path = "crates/transcription-core", package = "transcription-core" }
 anlg-user-error = { path = "crates/user-error", package = "user-error" }
 anlg-vad = { path = "crates/vad", package = "vad" }

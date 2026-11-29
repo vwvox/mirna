@@ -11,6 +11,7 @@ import { syncCloudApiSnapshotBestEffort } from "~/cloud-api/client";
 import { releaseCloudsyncActivityEventually } from "~/db/cloudsync-activity";
 import { retryDatabaseLock } from "~/db/retry";
 import { requestLessonSheet } from "~/lesson/auto";
+import { requestPromises } from "~/promises/extract";
 import { showSummaryReadyNotification } from "~/services/enhancer/summary-notification";
 import { persistGeneratedEnhancedNote } from "~/session/content-mutations";
 import { loadSessionContentSnapshot } from "~/session/content-queries";
@@ -174,6 +175,7 @@ export const runEnhanceSuccess = async ({
       void localApiCommands.dispatchEvent("note.enhanced", args.sessionId);
       void runNoteEnhancedAutomations(args.sessionId);
       void requestLessonSheet(args.sessionId, model);
+      void requestPromises(args.sessionId, model);
       syncCloudApiSnapshotBestEffort(args.sessionId);
       void showSummaryReadyNotification(args.sessionId, trimmedTitle);
       void playCompletionSound();

@@ -1,18 +1,10 @@
-import { Trans } from "@lingui/react/macro";
-
-import { StandardContentWrapper } from "~/shared/main";
+import { PersonPage } from "~/people/page";
 import { type Tab } from "~/store/zustand/tabs";
 
 export function TabContentHuman({
-  tab: _,
+  tab,
 }: {
   tab: Extract<Tab, { type: "humans" }>;
 }) {
-  return (
-    <StandardContentWrapper>
-      <div>
-        <Trans>Human</Trans>
-      </div>
-    </StandardContentWrapper>
-  );
+  return <PersonPage humanId={tab.id} />;
 }

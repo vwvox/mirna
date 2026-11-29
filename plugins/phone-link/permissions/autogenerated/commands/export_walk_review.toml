@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-export-walk-review"
+description = "Enables the export_walk_review command without any pre-configured scope."
+commands.allow = ["export_walk_review"]
+
+[[permission]]
+identifier = "deny-export-walk-review"
+description = "Denies the export_walk_review command without any pre-configured scope."
+commands.deny = ["export_walk_review"]

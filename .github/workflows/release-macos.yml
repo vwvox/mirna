@@ -133,6 +133,15 @@ jobs:
 
           security find-identity -v -p codesigning "$keychain"
 
+      # The `mirna` command (and its MCP server for Settings › Privacy ›
+      # Other apps) ships inside the app and is installed when turned on.
+      - name: Build the mirna command
+        run: |
+          cargo build --release -p anarlog-cli
+          mkdir -p apps/desktop/src-tauri/resources/cli
+          cp "${CARGO_TARGET_DIR:-target}/release/anarlog" \
+            apps/desktop/src-tauri/resources/cli/anarlog-cli-aarch64-apple-darwin
+
       - name: Build Mirna
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -141,7 +150,10 @@ jobs:
             version: $v,
             bundle: {
               createUpdaterArtifacts: false,
-              macOS: { signingIdentity: $id, hardenedRuntime: false }
+              macOS: { signingIdentity: $id, hardenedRuntime: false },
+              resources: {
+                "resources/cli/anarlog-cli-aarch64-apple-darwin": "cli/anarlog-cli-aarch64-apple-darwin"
+              }
             }
           }')
           pnpm -F @anlg/desktop tauri build --bundles app,dmg --config "$config"

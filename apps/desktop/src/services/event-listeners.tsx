@@ -25,6 +25,10 @@ import { setSettingValue } from "~/settings/queries";
 import { isAppStoreBuild } from "~/shared/app-store";
 import { useConfigValue, useConfigValues } from "~/shared/config";
 import { useLatestRef } from "~/shared/hooks/useLatestRef";
+import {
+  folderFromLessonClassKey,
+  startCourseLesson,
+} from "~/lesson/start-from-class";
 import { listenerStore } from "~/store/zustand/listener/instance";
 import { useTabs } from "~/store/zustand/tabs";
 import {
@@ -661,6 +665,18 @@ function useNotificationEvents() {
           }
 
           if (payload.type === "notification_timeout") {
+            return;
+          }
+
+          const lessonFolder = folderFromLessonClassKey(payload.key);
+          if (lessonFolder) {
+            const appIds =
+              payload.source?.type === "mic_detected"
+                ? (payload.source.app_ids ?? null)
+                : null;
+            void startCourseLesson(lessonFolder, appIds).catch((error) => {
+              console.error("[notification] failed to start the lesson", error);
+            });
             return;
           }
 

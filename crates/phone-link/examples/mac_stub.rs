@@ -113,6 +113,117 @@ fn lesson_clips(server: &PhoneLinkServer, session_id: &str) -> Vec<ClipInfo> {
     .collect()
 }
 
+/// A short walk review for the sample lesson: the Mac's voice says the
+/// English (with `say`, when it's there), a pause, then a tone stands in for
+/// the teacher. Written as 16 kHz mono WAV; the phone plays it like any clip.
+const WALK_STEPS: [(&str, &str, &str, &str, &str); 3] = [
+    ("say", "Noodles and dumplings are both delicious.", "面条和饺子都很好吃。", "miàntiáo hé jiǎozi dōu hěn hǎochī", "word:饺子"),
+    ("meaning", "None of them are Chinese.", "他们都不是中国人。", "tāmen dōu bú shì Zhōngguó rén", "pattern:都不"),
+    ("say", "We all drink tea too.", "我们也都喝茶。", "wǒmen yě dōu hē chá", "word:都"),
+];
+
+fn say_samples(text: &str) -> Vec<i16> {
+    let dir = tempfile::tempdir().unwrap();
+    let wav = dir.path().join("say.wav");
+    let ok = std::process::Command::new("/usr/bin/say")
+        .arg("-o")
+        .arg(&wav)
+        .args(["--file-format=WAVE", "--data-format=LEI16@16000", "--", text])
+        .status()
+        .is_ok_and(|status| status.success());
+    let bytes = if ok { std::fs::read(&wav).unwrap_or_default() } else { Vec::new() };
+    if bytes.len() > 44 {
+        bytes[44..]
+            .chunks_exact(2)
+            .map(|pair| i16::from_le_bytes([pair[0], pair[1]]))
+            .collect()
+    } else {
+        tone_samples(330.0, 1_200)
+    }
+}
+
+fn tone_samples(hz: f32, ms: u32) -> Vec<i16> {
+    let wav = tone_wav(hz, ms);
+    wav[44..]
+        .chunks_exact(2)
+        .map(|pair| i16::from_le_bytes([pair[0], pair[1]]))
+        .collect()
+}
+
+fn wav_of(samples: &[i16]) -> Vec<u8> {
+    let rate = 16_000u32;
+    let mut bytes = Vec::with_capacity(44 + samples.len() * 2);
+    bytes.extend_from_slice(b"RIFF");
+    bytes.extend_from_slice(&(36 + samples.len() as u32 * 2).to_le_bytes());
+    bytes.extend_from_slice(b"WAVEfmt ");
+    bytes.extend_from_slice(&16u32.to_le_bytes());
+    bytes.extend_from_slice(&1u16.to_le_bytes());
+    bytes.extend_from_slice(&1u16.to_le_bytes());
+    bytes.extend_from_slice(&rate.to_le_bytes());
+    bytes.extend_from_slice(&(rate * 2).to_le_bytes());
+    bytes.extend_from_slice(&2u16.to_le_bytes());
+    bytes.extend_from_slice(&16u16.to_le_bytes());
+    bytes.extend_from_slice(b"data");
+    bytes.extend_from_slice(&(samples.len() as u32 * 2).to_le_bytes());
+    for sample in samples {
+        bytes.extend_from_slice(&sample.to_le_bytes());
+    }
+    bytes
+}
+
+/// Writes `walk-sample.mp3` and returns the walk JSON the phone reads.
+fn sample_walk(server: &PhoneLinkServer, session_id: &str) -> (ClipInfo, serde_json::Value) {
+    let ms_of = |samples: usize| (samples as u64 * 1000 / 16_000) as i64;
+    let mut track: Vec<i16> = say_samples("Walk review of Lesson 14. Say each one out loud before you hear it.");
+    track.extend(vec![0; 16_000 * 8 / 10]);
+    let intro_end = ms_of(track.len());
+    let mut steps = Vec::new();
+    for (index, (kind, english, zh, pinyin, card)) in WALK_STEPS.iter().enumerate() {
+        let start = ms_of(track.len());
+        let (first, second, turn) = if *kind == "say" {
+            (say_samples(english), tone_samples(523.0 + index as f32 * 60.0, 1_400), 4_000)
+        } else {
+            (tone_samples(440.0, 1_400), say_samples(&format!("It means: {english}")), 4_500)
+        };
+        track.extend(first);
+        let prompt_end = ms_of(track.len());
+        track.extend(vec![0; (16 * turn) as usize]);
+        let turn_end = ms_of(track.len());
+        track.extend(second);
+        let end = ms_of(track.len());
+        track.extend(vec![0; 16 * 1_200]);
+        steps.push(serde_json::json!({
+            "id": format!("w{}", index + 1),
+            "kind": kind,
+            "english": english,
+            "zh": zh,
+            "pinyin": pinyin,
+            "cardId": card,
+            "source": format!("Lǎoshī Chen, Lesson 14 · 0:0{}", 5 + index),
+            "startMs": start, "promptEndMs": prompt_end, "turnEndMs": turn_end, "endMs": end,
+        }));
+    }
+    let dir = server.clips_dir(session_id).expect("valid id");
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("walk-sample.mp3");
+    if !path.exists() {
+        std::fs::write(&path, wav_of(&track)).unwrap();
+    }
+    let info = ClipInfo {
+        id: "walk-sample".into(),
+        size: std::fs::metadata(&path).unwrap().len(),
+        sha256: phone_link::sha256_file(&path).unwrap(),
+    };
+    let walk = serde_json::json!({
+        "version": 1,
+        "clipId": "walk-sample",
+        "introEndMs": intro_end,
+        "durationMs": ms_of(track.len()),
+        "steps": steps,
+    });
+    (info, walk)
+}
+
 fn sample_sheet() -> String {
     let empty: Vec<serde_json::Value> = Vec::new();
     serde_json::json!({
@@ -238,16 +349,35 @@ fn lesson_note(
     number: u32,
     lessons: &Lessons,
 ) -> NoteLesson {
+    let (walk_clip, walk) = sample_walk(server, session_id);
+    let mut clips = lesson_clips(server, session_id);
+    clips.push(walk_clip);
+    // The phone reads reminders and the walk review from these two texts.
+    let mut review: serde_json::Value = serde_json::from_str(&sample_review()).unwrap();
+    review["phone"] = serde_json::json!({
+        "due": { "cards": 8, "fromEarlier": 2, "earlierLesson": "Lesson 13", "minutes": 5 },
+        "walk": walk,
+    });
     NoteLesson {
         settings_json: serde_json::json!({
-            "learning": tag.learning, "explainIn": tag.explain_in, "subject": tag.subject
+            "learning": tag.learning, "explainIn": tag.explain_in, "subject": tag.subject,
+            "teacher": "Lǎoshī Chen",
+            "courseSchedule": {
+                "classTimes": [
+                    { "weekday": 2, "minutes": 1140, "durationMinutes": 50 },
+                    { "weekday": 4, "minutes": 1140, "durationMinutes": 50 }
+                ],
+                "whenClassStarts": "ask",
+                "reviewReminder": { "enabled": true, "atMinutes": 1290, "againAfterDays": 2 },
+                "warmup": { "enabled": true, "beforeMinutes": 60 }
+            }
         })
         .to_string(),
         course: Some(tag.course.clone()),
         number: Some(number),
         sheet_json: Some(sample_sheet()),
-        review_json: Some(sample_review()),
-        clips: lesson_clips(server, session_id),
+        review_json: Some(review.to_string()),
+        clips,
         reviews: lessons.reviews.get(session_id).cloned().unwrap_or_default(),
     }
 }

@@ -18,6 +18,7 @@ import {
   type Icon,
   Lock,
   Microphone,
+  PlugsConnected,
   ShieldCheck,
   Sparkle,
   Sun,
@@ -299,6 +300,12 @@ export function useSettingsNavGroups(): SettingsNavGroup[] {
             t`Share usage data`,
             t`Send sanitized crash and error reports to help improve Mirna.`,
           ],
+        },
+        {
+          id: "other_apps",
+          label: t`Other apps`,
+          icon: PlugsConnected,
+          searchTerms: [t`MCP`, t`Claude Desktop`, t`Claude Code`, t`Other apps`],
         },
         {
           id: "permissions",

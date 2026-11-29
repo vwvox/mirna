@@ -568,6 +568,18 @@ export const SETTING_DEFINITIONS = {
     path: ["automations", "notion_update_processed"],
     default: "" as string,
   },
+  /** Each course's class times and reminders, as JSON keyed by folder path. */
+  course_schedules: {
+    type: "string",
+    path: ["lessons", "course_schedules"],
+    default: "{}" as string,
+  },
+  /** Copy promises to Apple Reminders: "off", "mine" or "all". */
+  promises_reminders: {
+    type: "string",
+    path: ["promises", "reminders"],
+    default: "off" as string,
+  },
 } as const;
 
 export type SettingKey = keyof typeof SETTING_DEFINITIONS;

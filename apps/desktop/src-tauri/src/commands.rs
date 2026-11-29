@@ -204,3 +204,59 @@ pub async fn install_agent_skill(agent: SkillAgent) -> Result<SkillAgentStatus, 
 
     crate::agent_skills::install(agent)
 }
+
+#[tauri::command]
+#[specta::specta]
+pub async fn recall_search<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    input: anlg_recall::SearchInput,
+) -> Result<anlg_recall::SearchResult, String> {
+    crate::recall::search(&app, input).await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn recall_status<R: tauri::Runtime>(app: tauri::AppHandle<R>) -> Result<crate::recall::RecallStatus, String> {
+    crate::recall::status(&app).await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn recall_download_model<R: tauri::Runtime>(app: tauri::AppHandle<R>) -> Result<(), String> {
+    crate::recall::download_model(&app);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn other_apps_overview<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+) -> Result<crate::other_apps::OtherAppsOverview, String> {
+    crate::other_apps::overview(&app)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn other_apps_set_settings<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    settings: crate::other_apps::OtherAppsSettings,
+) -> Result<(), String> {
+    crate::other_apps::set_settings(&app, settings)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn other_apps_connect<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    client: crate::other_apps::OtherAppClient,
+) -> Result<(), String> {
+    crate::other_apps::connect(&app, client)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn other_apps_disconnect(
+    client: crate::other_apps::OtherAppClient,
+) -> Result<(), String> {
+    crate::other_apps::disconnect(client)
+}

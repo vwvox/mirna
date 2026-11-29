@@ -542,10 +542,11 @@ pub(crate) async fn export_clips<R: tauri::Runtime>(
         if let Ok(entries) = std::fs::read_dir(&dir) {
             for entry in entries.flatten() {
                 let path = entry.path();
+                // Walk reviews are built by their own command.
                 let keep = path
                     .file_stem()
                     .and_then(|stem| stem.to_str())
-                    .is_some_and(|stem| wanted.contains(stem));
+                    .is_some_and(|stem| wanted.contains(stem) || stem.starts_with("walk-"));
                 if !keep {
                     let _ = std::fs::remove_file(path);
                 }
@@ -800,4 +801,130 @@ mod tests {
         assert!(text.contains("===== Phone log: Pixel ====="));
         assert!(text.contains("recording_saved"));
     }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct WalkStepInput {
+    /// "say": the English, a pause, the teacher. "meaning": the teacher, a
+    /// pause, the English.
+    pub kind: String,
+    /// What the Mac's voice says.
+    pub english: String,
+    pub clip: ClipCut,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct WalkStepTimes {
+    pub start_ms: f64,
+    pub prompt_end_ms: f64,
+    pub turn_end_ms: f64,
+    pub end_ms: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct WalkExport {
+    pub clip: PublishedClip,
+    pub intro_end_ms: f64,
+    pub steps: Vec<WalkStepTimes>,
+}
+
+/// Builds a lesson's walk review for the phones as one MP3 clip, `walk-<id>`,
+/// replacing any older one. The English is spoken by the Mac's own voice.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn export_walk_review<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    session_id: String,
+    audio_path: String,
+    walk_id: String,
+    intro: String,
+    steps: Vec<WalkStepInput>,
+    voice: Option<String>,
+) -> Result<WalkExport, String> {
+    let state = state(&app);
+    let dir = server(&state)?
+        .clips_dir(&session_id)
+        .ok_or_else(|| "invalid note id".to_string())?;
+    let clip_id = format!("walk-{walk_id}");
+    if !is_valid_path_id(&clip_id) {
+        return Err("invalid walk id".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Ok(entries) = std::fs::read_dir(&dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                let stale = path
+                    .file_stem()
+                    .and_then(|stem| stem.to_str())
+                    .is_some_and(|stem| stem.starts_with("walk-") && stem != clip_id);
+                if stale {
+                    let _ = std::fs::remove_file(path);
+                }
+            }
+        }
+        let pieces: Vec<crate::clips::WalkPiece<'_>> = steps
+            .iter()
+            .map(|step| {
+                let clip = crate::clips::ClipRange {
+                    start_ms: count(step.clip.start_ms) as u64,
+                    end_ms: count(step.clip.end_ms) as u64,
+                    channel: step.clip.channel.map(|side| count(side).min(1) as u8),
+                };
+                if step.kind == "meaning" {
+                    crate::clips::WalkPiece::Meaning {
+                        clip,
+                        answer: &step.english,
+                    }
+                } else {
+                    crate::clips::WalkPiece::Say {
+                        prompt: &step.english,
+                        clip,
+                    }
+                }
+            })
+            .collect();
+        let out = dir.join(format!("{clip_id}.mp3"));
+        // The same steps make the same file: reuse it rather than speak it all
+        // again at every sync.
+        let sidecar = dir.join(format!("{clip_id}.json"));
+        if out.exists()
+            && let Ok(text) = std::fs::read_to_string(&sidecar)
+            && let Ok(cached) = serde_json::from_str::<WalkExport>(&text)
+        {
+            return Ok(cached);
+        }
+        let (size, sha256, intro_end, times) = crate::clips::build_walk(
+            std::path::Path::new(&audio_path),
+            &intro,
+            &pieces,
+            voice.as_deref(),
+            &out,
+        )?;
+        let export = WalkExport {
+            clip: PublishedClip {
+                id: clip_id,
+                size: size as f64,
+                sha256,
+            },
+            intro_end_ms: intro_end as f64,
+            steps: times
+                .into_iter()
+                .map(|t| WalkStepTimes {
+                    start_ms: t.start_ms as f64,
+                    prompt_end_ms: t.prompt_end_ms as f64,
+                    turn_end_ms: t.turn_end_ms as f64,
+                    end_ms: t.end_ms as f64,
+                })
+                .collect(),
+        };
+        if let Ok(text) = serde_json::to_string(&export) {
+            let _ = std::fs::write(&sidecar, text);
+        }
+        Ok(export)
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }

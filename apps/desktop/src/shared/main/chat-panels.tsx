@@ -18,6 +18,7 @@ import {
 
 import { ChatPanelFrame, ChatSessionHost } from "~/chat/components/chat-panel";
 import { PersistentChatPanel } from "~/chat/components/persistent-chat";
+import { ChatSessionPropsContext } from "~/chat/components/session-props-context";
 import { useShell } from "~/contexts/shell";
 import { readZoomFactor } from "~/shared/zoom";
 import { hasCustomSidebarTab } from "~/sidebar/use-custom-sidebar";
@@ -93,7 +94,9 @@ export function MainChatPanels({
                 data-main-body-panel-container
                 className="h-full min-h-0 min-w-0 flex-1 overflow-hidden"
               >
-                {children}
+                <ChatSessionPropsContext.Provider value={sessionProps}>
+                  {children}
+                </ChatSessionPropsContext.Provider>
               </div>
             </ResizablePanel>
             {isRightPanelOpen ? (
@@ -121,7 +124,7 @@ export function MainChatPanels({
             ) : null}
           </ResizablePanelGroup>
 
-          {isAutomationsTab ? null : (
+          {isAutomationsTab || currentTab?.type === "ask" ? null : (
             <PersistentChatPanel
               floatingContainerRef={bodyPanelContainerRef}
               sessionProps={sessionProps}
