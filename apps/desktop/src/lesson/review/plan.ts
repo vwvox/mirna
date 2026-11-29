@@ -26,15 +26,32 @@ export const PLAYBOOKS: Record<LessonSubject, Playbook> = {
   language: {
     order: [
       "listen_pick",
+      "from_memory",
       "fix_it",
       "replay_mark",
       "contrast",
+      "in_order",
       "explain_it",
       "quick_fire",
       "sort_it",
     ],
-    core: ["fix_it", "listen_pick", "quick_fire", "contrast", "replay_mark"],
-    extra: ["replay_mark", "explain_it", "sort_it", "fix_it", "listen_pick"],
+    core: [
+      "fix_it",
+      "listen_pick",
+      "from_memory",
+      "quick_fire",
+      "contrast",
+      "replay_mark",
+    ],
+    extra: [
+      "replay_mark",
+      "in_order",
+      "explain_it",
+      "sort_it",
+      "fix_it",
+      "listen_pick",
+      "from_memory",
+    ],
   },
   topic: {
     order: [

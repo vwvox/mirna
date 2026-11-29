@@ -10,13 +10,16 @@ import {
 import { executeTransaction, liveQueryClient } from "~/db";
 import { enqueueDatabaseWrite } from "~/db/write-queue";
 import { loadLessonDocument } from "~/lesson/documents";
+import { scriptPattern } from "~/lesson/languages";
 import { markSessionAsLesson } from "~/lesson/queries";
 import { segmentClipSource } from "~/lesson/review/clip-source";
 import { parseReviewPlanDocument } from "~/lesson/review/document";
-import { clipOf } from "~/lesson/review/drafts";
+import { clipOf, slipLines } from "~/lesson/review/drafts";
+import { loadEarlierWords, withEarlierWords } from "~/lesson/review/earlier";
 import { recordReviewRun } from "~/lesson/review/results";
 import type { ReviewClip, ReviewPlan, ReviewRun } from "~/lesson/review/types";
 import {
+  lessonSubject,
   parseLessonPractice,
   parseLessonSettings,
   parseLessonSheetDocument,
@@ -170,7 +173,11 @@ export function planClips(plan: ReviewPlan): ReviewClip[] {
 export function sheetClips(
   sheet: LessonSheet,
   clips: ReturnType<typeof segmentClipSource>,
+  learning: string | null = null,
 ): Record<string, ReviewClip> {
+  // Lines are found by their words: the sheet's times are estimates, often
+  // off by many seconds. The time is the fallback.
+  const script = learning ? scriptPattern(learning) : null;
   const map: Record<string, ReviewClip> = {};
   const put = (key: string, clip: ReviewClip | null) => {
     if (clip && !map[key]) map[key] = clip;
@@ -182,12 +189,22 @@ export function sheetClips(
     for (const example of pattern.examples) {
       put(
         `example:${example.text}`,
-        clipOf(clips.speech(example.atMs, 8_000), ""),
+        clipOf(
+          clips.line(example.text, example.atMs, { maxMs: 8_000 }) ??
+            clips.speech(example.atMs, 8_000),
+          "",
+        ),
       );
     }
   }
   for (const slip of sheet.corrections) {
-    put(`slip:${slip.said}`, clipOf(clips.correction(slip.atMs).teacher, ""));
+    put(
+      `slip:${slip.said}`,
+      clipOf(
+        slipLines(clips, slip, { byWords: learning !== null, script }).answer,
+        "",
+      ),
+    );
   }
   for (const term of sheet.keyTerms) {
     put(`term:${term.term}`, clipOf(clips.speech(term.heardAtMs, 15_000), ""));
@@ -244,6 +261,7 @@ export async function lessonForPhone(
       byItem = sheetClips(
         sheetDocument.sheet,
         segmentClipSource(transcript.segments, transcript.roleOf),
+        lessonSubject(settings) === "language" ? settings.learning : null,
       );
     } catch (error) {
       console.warn("[phone-link] no clips for the sheet", error);
@@ -275,6 +293,21 @@ export async function lessonForPhone(
     }
   }
 
+  // The phone's 10 minutes end with earlier lessons' words due again, as the
+  // Mac's do.
+  let review = reviewDocument;
+  if (reviewDocument) {
+    try {
+      const earlier = await loadEarlierWords(sessionId);
+      review = {
+        ...reviewDocument,
+        plan: withEarlierWords(reviewDocument.plan, earlier),
+      };
+    } catch (error) {
+      console.warn("[phone-link] no earlier words for the review", error);
+    }
+  }
+
   return {
     settings_json: JSON.stringify(settings),
     course: folder ? courseName(folder) : null,
@@ -282,7 +315,7 @@ export async function lessonForPhone(
     sheet_json: sheetDocument
       ? JSON.stringify({ ...sheetDocument, clips: byItem })
       : null,
-    review_json: reviewDocument ? JSON.stringify(reviewDocument) : null,
+    review_json: review ? JSON.stringify(review) : null,
     clips,
     reviews: (practice?.reviews ?? []).slice(-20).map((review) => ({
       id: review.id,

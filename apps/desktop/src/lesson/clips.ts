@@ -1,7 +1,7 @@
 import type { RenderedTranscriptSegment } from "@anlg/plugin-transcription";
 
 import { countSyllables } from "./language";
-import { type LessonRoleOf, lessonRoles } from "./roles";
+import { type LessonRole, type LessonRoleOf, lessonRoles } from "./roles";
 
 /**
  * The side of the recording a voice is on: 0 is the mic, 1 the call. Only a call
@@ -182,6 +182,161 @@ export function pickTermClip(
     channel: best.channel,
   };
 }
+
+/** How far from the sheet's time a line is looked for before anywhere else. */
+const LINE_NEAR_MS = 60_000;
+/** Share of a line's character pairs a stretch needs to count as that line misheard. */
+const LINE_MATCH = 0.6;
+
+function pairsOf(text: string): string[] {
+  const pairs: string[] = [];
+  for (let index = 0; index + 1 < text.length; index++) {
+    pairs.push(text.slice(index, index + 2));
+  }
+  return pairs;
+}
+
+/**
+ * The part of a window that matches: from the first character of a pair the
+ * line has to the last, so a stray character at either end, maybe said much
+ * earlier, doesn't move the clip.
+ */
+function matchedSpan(
+  pairs: string[],
+  window: string,
+): { start: number; end: number } {
+  const wanted = new Set(pairs);
+  let start = -1;
+  let end = -1;
+  for (let index = 0; index + 1 < window.length; index++) {
+    if (!wanted.has(window.slice(index, index + 2))) continue;
+    if (start === -1) start = index;
+    end = index + 2;
+  }
+  return start === -1 ? { start: 0, end: window.length } : { start, end };
+}
+
+function pairShare(pairs: string[], text: string): number {
+  const left = new Map<string, number>();
+  for (const pair of pairsOf(text)) left.set(pair, (left.get(pair) ?? 0) + 1);
+  let found = 0;
+  for (const pair of pairs) {
+    const count = left.get(pair) ?? 0;
+    if (count > 0) {
+      found++;
+      left.set(pair, count - 1);
+    }
+  }
+  return pairs.length > 0 ? found / pairs.length : 0;
+}
+
+/**
+ * Where a whole line was said, as one clip from its first word to its last.
+ * The study sheet's times are estimates, often 10 to 30 s out, and a line is
+ * often split over several segments, so the line itself is looked for: said
+ * as written or slightly misheard within a minute of `aroundMs`, then as
+ * written anywhere. Null when it isn't in the transcript.
+ */
+export function findLineClip(
+  segments: RenderedTranscriptSegment[],
+  line: string,
+  aroundMs: number | null,
+  {
+    roleOf = lessonRoles(segments, null),
+    channelOf = recordingChannels(segments),
+    prefer = "teacher",
+    maxMs = 12_000,
+  }: {
+    roleOf?: LessonRoleOf;
+    channelOf?: ChannelOf;
+    prefer?: LessonRole;
+    maxMs?: number;
+  } = {},
+): LineClip | null {
+  const needle = normalize(line);
+  if (needle.length < 2) return null;
+
+  let text = "";
+  const chars: { start: number; end: number; segment: number }[] = [];
+  segments.forEach((segment, segmentIndex) => {
+    for (const word of retimeEvenRuns(
+      segment.words,
+      segments[segmentIndex + 1]?.start_ms,
+    )) {
+      const piece = normalize(word.text);
+      for (let index = 0; index < piece.length; index++) {
+        chars.push({
+          start: word.start_ms,
+          end: word.end_ms,
+          segment: segmentIndex,
+        });
+      }
+      text += piece;
+    }
+  });
+
+  const hits: { from: number; to: number; score: number }[] = [];
+  for (
+    let index = text.indexOf(needle);
+    index !== -1;
+    index = text.indexOf(needle, index + 1)
+  ) {
+    hits.push({ from: index, to: index + needle.length, score: 1 });
+  }
+  if (aroundMs !== null && needle.length >= 4) {
+    const pairs = pairsOf(needle);
+    for (let from = 0; from + needle.length <= text.length; from++) {
+      if (Math.abs(chars[from]!.start - aroundMs) > LINE_NEAR_MS) continue;
+      const window = text.slice(from, from + needle.length);
+      const score = pairShare(pairs, window);
+      if (score >= LINE_MATCH && score < 1) {
+        const span = matchedSpan(pairs, window);
+        hits.push({ from: from + span.start, to: from + span.end, score });
+      }
+    }
+  }
+  if (hits.length === 0) return null;
+
+  const distance = (hit: (typeof hits)[number]) =>
+    aroundMs === null ? 0 : Math.abs(chars[hit.from]!.start - aroundMs);
+  const rank = (hit: (typeof hits)[number]) => [
+    distance(hit) <= LINE_NEAR_MS ? 0 : 1,
+    1 - hit.score,
+    roleOf(segments[chars[hit.from]!.segment]!) === prefer ? 0 : 1,
+    distance(hit),
+  ];
+  const best = hits.reduce((winner, hit) => {
+    const a = rank(hit);
+    const b = rank(winner);
+    for (let index = 0; index < a.length; index++) {
+      if (a[index] !== b[index]) return a[index]! < b[index]! ? hit : winner;
+    }
+    return winner;
+  });
+
+  const covered = chars.slice(best.from, best.to);
+  const startMs = Math.max(
+    0,
+    Math.min(...covered.map((char) => char.start)) - CLIP_LEAD_MS,
+  );
+  const endMs = Math.min(
+    Math.max(...covered.map((char) => char.end)) + CLIP_TAIL_MS,
+    startMs + maxMs,
+  );
+  const channels = new Set(
+    covered.map((char) => channelOf(segments[char.segment]!)),
+  );
+  const roles = new Set(covered.map((char) => roleOf(segments[char.segment]!)));
+  return {
+    startMs,
+    endMs,
+    channel: channels.size === 1 ? [...channels][0]! : null,
+    role: roles.size === 1 ? [...roles][0]! : null,
+  };
+}
+
+/** A line found by its words, with who said it when the voices are known. */
+export type LineClip = ClipRange & { role: LessonRole | null };
 
 /** A stretch of a recording to play, and which side of it, when that's known. */
 export type ClipRange = {

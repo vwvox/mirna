@@ -19,7 +19,7 @@ import type {
   LessonSheetDocument,
 } from "./types";
 
-import { useLiveQuery } from "~/db";
+import { liveQueryClient, useLiveQuery } from "~/db";
 
 type Row = {
   session_id: string;
@@ -76,26 +76,42 @@ export function groupPracticeRows(rows: Row[]): PracticeLesson[] {
 
 const EMPTY: PracticeLesson[] = [];
 
+function practiceLessonsSql(count: number): string {
+  const placeholders = Array.from({ length: count }, () => "?").join(", ");
+  return `
+    SELECT document.session_id, document.kind, document.body,
+      session.title,
+      json_extract(session.metadata_json, '$.lesson') AS lesson,
+      COALESCE(NULLIF(session.started_at, ''), session.created_at) AS started
+    FROM session_documents AS document
+    JOIN sessions AS session ON session.id = document.session_id
+    WHERE document.session_id IN (${placeholders || "''"})
+      AND document.kind IN ('lesson_sheet', 'lesson_practice', 'lesson_fixes')
+      AND document.deleted_at IS NULL AND session.deleted_at IS NULL
+  `;
+}
+
 /** Study sheets and practice progress of the given lessons, newest lesson first. */
 export function usePracticeLessons(sessionIds: string[]): PracticeLesson[] {
-  const placeholders = sessionIds.map(() => "?").join(", ");
   const { data = EMPTY } = useLiveQuery<Row, PracticeLesson[]>({
-    sql: `
-      SELECT document.session_id, document.kind, document.body,
-        session.title,
-        json_extract(session.metadata_json, '$.lesson') AS lesson,
-        COALESCE(NULLIF(session.started_at, ''), session.created_at) AS started
-      FROM session_documents AS document
-      JOIN sessions AS session ON session.id = document.session_id
-      WHERE document.session_id IN (${placeholders || "''"})
-        AND document.kind IN ('lesson_sheet', 'lesson_practice', 'lesson_fixes')
-        AND document.deleted_at IS NULL AND session.deleted_at IS NULL
-    `,
+    sql: practiceLessonsSql(sessionIds.length),
     params: sessionIds,
     enabled: sessionIds.length > 0,
     mapRows: groupPracticeRows,
   });
   return sessionIds.length > 0 ? data : EMPTY;
+}
+
+/** The same, read once. */
+export async function loadPracticeLessons(
+  sessionIds: string[],
+): Promise<PracticeLesson[]> {
+  if (sessionIds.length === 0) return [];
+  const rows = await liveQueryClient.execute<Row>(
+    practiceLessonsSql(sessionIds.length),
+    sessionIds,
+  );
+  return groupPracticeRows(rows);
 }
 
 export function practiceCardsOf(

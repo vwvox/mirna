@@ -7,13 +7,24 @@ import {
   lessonDrafts,
   numericAnswer,
   type ReviewInput,
+  sentencesInDrafts,
   shuffledOrder,
+  withoutFillers,
 } from "./drafts";
+import { pickEarlierWords, withEarlierWords } from "./earlier";
 import { inlineMathToText, latexToText } from "./latex-text";
 import { assemblePlan } from "./plan";
-import { applyReviewRun, cardsOutcome, intoPractice } from "./results";
+import {
+  applyReviewRun,
+  cardsOutcome,
+  earlierCardId,
+  earlierGrades,
+  intoPractice,
+} from "./results";
 import { morePieces, piecesFor, reviewSeconds, type ReviewRun } from "./types";
 import { namesItsGroup, reviewMaterial, writtenDrafts } from "./written";
+
+import { sheetClips } from "~/phone-link/lessons";
 
 function sheetOf(partial: Partial<LessonSheet>): LessonSheet {
   return {
@@ -45,6 +56,17 @@ function sheetOf(partial: Partial<LessonSheet>): LessonSheet {
 const CLIPS: ReviewClipSource = {
   term: (_term, aroundMs) =>
     aroundMs === null ? null : { startMs: aroundMs, endMs: aroundMs + 1500 },
+  line: (_text, atMs, options) =>
+    atMs === null
+      ? null
+      : options?.prefer === "student"
+        ? {
+            startMs: atMs - 3000,
+            endMs: atMs - 500,
+            channel: 0,
+            role: "student",
+          }
+        : { startMs: atMs, endMs: atMs + 3000, channel: 1, role: "teacher" },
   speech: (atMs) =>
     atMs === null ? null : { startMs: atMs, endMs: atMs + 6000, channel: 1 },
   correction: (atMs) =>
@@ -252,6 +274,7 @@ describe("a language review from the sheet alone", () => {
               why: "",
               groups: ["碗", "盘"],
               cards: cards.map((card) => ({ ...card, why: "" })),
+              chunks: [],
               lines: [],
               wrongLine: -1,
               fix: "",
@@ -445,6 +468,7 @@ describe("a topic review", () => {
             why: "The rules that set goals no longer fit.",
             groups: [],
             cards: [],
+            chunks: [],
             lines: [],
             wrongLine: -1,
             fix: "",
@@ -463,6 +487,7 @@ describe("a topic review", () => {
             why: "",
             groups: [],
             cards: [],
+            chunks: [],
             lines: [],
             wrongLine: -1,
             fix: "",
@@ -481,6 +506,7 @@ describe("a topic review", () => {
             why: "",
             groups: [],
             cards: [],
+            chunks: [],
             lines: [],
             wrongLine: -1,
             fix: "",
@@ -560,6 +586,7 @@ describe("a maths review", () => {
             why: "",
             groups: [],
             cards: [],
+            chunks: [],
             lines: [],
             wrongLine: -1,
             fix: "",
@@ -578,6 +605,7 @@ describe("a maths review", () => {
             why: "It puts both on one scale.",
             groups: [],
             cards: [],
+            chunks: [],
             lines: [],
             wrongLine: -1,
             fix: "",
@@ -704,5 +732,421 @@ describe("review results", () => {
         },
       ]),
     ).toEqual(["面条"]);
+  });
+});
+
+describe("what five real reviews taught", () => {
+  const SHEET = sheetOf({
+    vocabulary: [
+      ["背心", "bèixīn", "vest", 500_000],
+      ["大杯", "dà bēi", "large cup", 600_000],
+      ["冰的", "bīng de", "iced", 320_000],
+    ].map(([term, reading, meaning, heardAtMs]) => ({
+      term: term as string,
+      reading: reading as string,
+      meaning: meaning as string,
+      note: "",
+      heardAtMs: heardAtMs as number,
+      isNew: true,
+    })),
+    patterns: [
+      {
+        pattern: "A还是B？",
+        explanation: "A or B, as a question.",
+        examples: [
+          {
+            text: "热的还是冰的？",
+            translation: "Hot or iced?",
+            atMs: 320_000,
+          },
+          {
+            text: "大杯还是小杯？",
+            translation: "Large or small?",
+            atMs: 664_000,
+          },
+          {
+            text: "你要打包，还是在这儿喝？",
+            translation: "Takeaway, or to drink here?",
+            atMs: 671_000,
+          },
+        ],
+      },
+      {
+        pattern: "来 + amount + food",
+        explanation: "Ordering casually.",
+        examples: [
+          {
+            text: "来一份饺子。",
+            translation: "One order of dumplings, please.",
+            atMs: 273_000,
+          },
+        ],
+      },
+      {
+        pattern: "想 + verb",
+        explanation: "Wanting to do something.",
+        examples: [
+          {
+            text: "你想点什么？",
+            translation: "What would you like to order?",
+            atMs: 240_000,
+          },
+        ],
+      },
+    ],
+    corrections: [
+      {
+        said: "basing",
+        corrected: "背心",
+        why: "It is bèixīn.",
+        atMs: 500_000,
+      },
+      {
+        said: "的 is just like the possessive.",
+        corrected: "Here 的 marks an adjective.",
+        why: "",
+        atMs: 470_000,
+      },
+      {
+        said: "我。我喜欢，我，我，都喜欢。呃。苹果。",
+        corrected: "苹果，我都喜欢。",
+        why: "都 comes after the things it sums up.",
+        atMs: 317_000,
+      },
+    ],
+  });
+  const drafts = lessonDrafts(inputOf(SHEET, "language"));
+  const listens = drafts.filter((draft) => draft.kind === "listen_pick");
+
+  it("listens to one sentence of each pattern before a second of any", () => {
+    expect(
+      listens.map(
+        (draft) => draft.body.type === "choice" && draft.body.reveal[0]!.text,
+      ),
+    ).toEqual(["热的还是冰的？", "来一份饺子。", "你想点什么？"]);
+  });
+
+  it("gives the wrong options the right one's form", () => {
+    const [hotOrIced, dumplings] = listens.map((draft) =>
+      draft.body.type === "choice"
+        ? draft.body.options.map((option) => option.text)
+        : [],
+    );
+    expect(hotOrIced!.every((option) => option.endsWith("?"))).toBe(true);
+    // No statement to stand beside it: no option keeps its end mark.
+    expect(dumplings!.some((option) => /[?.]$/.test(option))).toBe(false);
+  });
+
+  it("asks to say the other sentences from their meaning", () => {
+    const say = drafts.filter((draft) => draft.kind === "from_memory");
+    expect(
+      say.map(
+        (draft) => draft.body.type === "reveal" && draft.body.front?.text,
+      ),
+    ).toEqual(["Large or small?", "Takeaway, or to drink here?"]);
+    expect(say[0]!.prompt).toContain("Chinese");
+    expect(say[0]!.body.type === "reveal" && say[0]!.body.back[0]!.text).toBe(
+      "大杯还是小杯？",
+    );
+  });
+
+  it("turns a try the recogniser garbled into how to say the word", () => {
+    const slips = drafts.filter((draft) => draft.kind === "fix_it");
+    const vest = slips.find(
+      (draft) =>
+        draft.body.type === "reveal" && draft.body.front?.text === "vest",
+    )!;
+    expect(vest.cardId).toBe("背心");
+    expect(vest.body.type === "reveal" && vest.body.back[0]).toMatchObject({
+      text: "背心",
+      reading: "bèixīn",
+    });
+    // A note in English is no line the student said.
+    expect(
+      slips.some(
+        (draft) =>
+          draft.body.type === "reveal" &&
+          draft.body.front?.text.includes("possessive"),
+      ),
+    ).toBe(false);
+  });
+
+  it("shows what was said without fillers and false starts", () => {
+    expect(withoutFillers("我。我喜欢，我，我，都喜欢。呃。苹果。")).toBe(
+      "我喜欢，我，都喜欢，苹果。",
+    );
+    expect(withoutFillers("可乐冰的")).toBe("可乐冰的");
+  });
+
+  it("builds a sentence only from one the class had", () => {
+    const { ids } = reviewMaterial(SHEET);
+    const built = (chunks: string[]) =>
+      writtenDrafts(
+        {
+          pieces: [
+            {
+              piece: "in_order",
+              from: ["pattern:0"],
+              ask: "",
+              situation: "",
+              options: [],
+              answer: 0,
+              formula: "",
+              why: "还是 joins the two choices.",
+              groups: [],
+              cards: [],
+              chunks,
+              lines: [],
+              wrongLine: -1,
+              fix: "",
+              answerExpr: "",
+              steps: [],
+              clipAt: "",
+            },
+          ],
+        },
+        { sheet: SHEET, subject: "language", ids, clips: CLIPS, teacher: "" },
+      );
+    const [piece] = built(["你要", "打包", "还是", "在这儿喝"]);
+    expect(piece!.kind).toBe("in_order");
+    expect(piece!.body.type === "order" && piece!.body.context?.text).toBe(
+      "Takeaway, or to drink here?",
+    );
+    expect(built(["我们", "去", "北京"])).toEqual([]);
+    expect(built(["来", "一份", "来", "饺子"])).toEqual([]);
+  });
+
+  it("plays a slip's lines found by their words before the voices at its time", () => {
+    // The voices at the sheet's time are the wrong moment; the words are found.
+    const heard: ReviewClipSource = {
+      ...CLIPS,
+      line: (text) =>
+        text.includes("背心")
+          ? { startMs: 520_000, endMs: 522_000, channel: 1, role: "teacher" }
+          : text.startsWith("苹果")
+            ? // Said right by the student, after the teacher.
+              { startMs: 310_000, endMs: 312_000, channel: 0, role: "student" }
+            : text.includes("都喜欢")
+              ? {
+                  startMs: 300_000,
+                  endMs: 302_000,
+                  channel: 0,
+                  role: "student",
+                }
+              : null,
+      correction: () => ({
+        you: { startMs: 1_000, endMs: 2_000, channel: 0 },
+        teacher: { startMs: 3_000, endMs: 4_000, channel: 1 },
+      }),
+    };
+    const slips = lessonDrafts(
+      inputOf(
+        sheetOf({
+          corrections: [
+            {
+              said: "北心",
+              corrected: "背心",
+              why: "Fourth tone.",
+              atMs: 500_000,
+            },
+            {
+              said: "我喜欢，都喜欢，苹果",
+              corrected: "苹果，我都喜欢。",
+              why: "",
+              atMs: 317_000,
+            },
+          ],
+        }),
+        "language",
+        { clips: heard },
+      ),
+    ).filter((draft) => draft.kind === "fix_it");
+    // 北心 is how the attempt sounded, not words in the transcript: its voice stays.
+    expect(slips[0]!.clips.map((clip) => clip.startMs)).toEqual([
+      1_000, 520_000,
+    ]);
+    expect(slips[1]!.clips.map((clip) => clip.startMs)).toEqual([
+      300_000, 310_000,
+    ]);
+    // Saying it right yourself is still your line.
+    expect(slips[1]!.clips.map((clip) => clip.label)).toEqual(["You", "You"]);
+    expect(slips[0]!.clips[1]!.label).not.toBe("You");
+  });
+
+  it("plays the phone's sheet examples and slips where they were said", () => {
+    const heard: ReviewClipSource = {
+      ...CLIPS,
+      line: (text) =>
+        text === "大杯还是小杯？"
+          ? { startMs: 680_000, endMs: 682_000, channel: 1, role: "teacher" }
+          : text.startsWith("苹果")
+            ? { startMs: 330_000, endMs: 332_000, channel: 1, role: "teacher" }
+            : null,
+      speech: (atMs) =>
+        atMs === null ? null : { startMs: atMs, endMs: atMs + 8_000 },
+    };
+    const clips = sheetClips(SHEET, heard, "zh");
+    // Found by its words, 16 s after the sheet's time.
+    expect(clips["example:大杯还是小杯？"]).toMatchObject({ startMs: 680_000 });
+    // Not found: the sheet's time, as before.
+    expect(clips["example:来一份饺子。"]).toMatchObject({ startMs: 273_000 });
+    expect(clips["slip:我。我喜欢，我，我，都喜欢。呃。苹果。"]).toMatchObject({
+      startMs: 330_000,
+    });
+  });
+
+  it("asks about each class sentence once", () => {
+    const sheet = sheetOf({
+      ...SHEET,
+      corrections: [
+        {
+          said: "大杯小杯还是",
+          corrected: "大杯还是小杯？",
+          why: "还是 goes between the two.",
+          atMs: 664_000,
+        },
+      ],
+    });
+    const own = lessonDrafts(inputOf(sheet, "language"));
+    const used = sentencesInDrafts(own);
+    // The slip's answer isn't asked again as a sentence to listen to or say.
+    expect(used.filter((text) => text === "大杯还是小杯？")).toHaveLength(1);
+    const { ids } = reviewMaterial(sheet);
+    const build = (chunks: string[]) =>
+      writtenDrafts(
+        {
+          pieces: [
+            {
+              piece: "in_order",
+              from: ["pattern:0"],
+              ask: "",
+              situation: "",
+              options: [],
+              answer: 0,
+              formula: "",
+              why: "",
+              groups: [],
+              cards: [],
+              chunks,
+              lines: [],
+              wrongLine: -1,
+              fix: "",
+              answerExpr: "",
+              steps: [],
+              clipAt: "",
+            },
+          ],
+        },
+        { sheet, subject: "language", ids, clips: CLIPS, teacher: "", used },
+      );
+    expect(build(["大杯", "还是", "小杯？"])).toEqual([]);
+    expect(used).toContain("热的还是冰的？");
+    expect(build(["热的", "还是", "冰的？"])).toEqual([]);
+  });
+
+  it("ends 10 minutes with earlier lessons' due words, for their own lessons", () => {
+    const plan = assemblePlan({
+      subject: "language",
+      learning: "zh",
+      explainIn: "en",
+      drafts,
+    });
+    const words = ["饺子", "面条", "好吃"].map((term) => ({
+      sessionId: "lesson-1",
+      term,
+      reading: "",
+      meaning: term,
+      note: "",
+    }));
+    const played = withEarlierWords(plan, words);
+    const earlier = played.pieces[played.pieces.length - 1]!;
+    expect(earlier.core).toBe(false);
+    expect(
+      earlier.body.type === "cards" &&
+        earlier.body.items.map((item) => item.cardId),
+    ).toEqual(words.map((word) => earlierCardId("lesson-1", word.term)));
+    expect(withEarlierWords(plan, words.slice(0, 2))).toBe(plan);
+    expect(withEarlierWords(played, words)).toBe(played);
+
+    const run: ReviewRun = {
+      id: "run-9",
+      startedAt: "2026-11-27T10:00:00Z",
+      endedAt: "2026-11-27T10:09:00Z",
+      length: 10,
+      device: "mac",
+      planHash: "",
+      results: [
+        {
+          pieceId: earlier.id,
+          kind: "quick_fire",
+          outcome: "shaky",
+          cardId: null,
+          markId: null,
+          cards: [
+            { cardId: earlierCardId("lesson-1", "饺子"), knew: false },
+            { cardId: "大杯", knew: false },
+          ],
+        },
+      ],
+    };
+    const own = applyReviewRun({ version: 1, cards: {} }, run);
+    expect(Object.keys(own.cards)).toEqual(["大杯"]);
+    expect(earlierGrades(run).get("lesson-1")).toEqual([
+      { cardId: "饺子", outcome: "missed" },
+    ]);
+  });
+
+  it("picks earlier words that were practised and are due, and not this lesson's", () => {
+    const sheetDocument = (terms: string[]) => ({
+      sheet: sheetOf({
+        vocabulary: terms.map((term) => ({
+          term,
+          reading: "",
+          meaning: term,
+          note: "",
+          heardAtMs: null,
+          isNew: true,
+        })),
+      }),
+      generatedAt: "",
+      model: "",
+      sourceHash: "",
+    });
+    const state = (due: string) => ({
+      due,
+      intervalDays: 1,
+      ease: 2.5,
+      reps: 1,
+      lapses: 0,
+      lastReviewedAt: "2026-11-20T10:00:00Z",
+    });
+    const lesson = (
+      sessionId: string,
+      terms: string[],
+      cards: Record<string, ReturnType<typeof state>>,
+    ) => ({
+      sessionId,
+      title: sessionId,
+      started: "",
+      settings: null,
+      sheet: sheetDocument(terms),
+      practice: { version: 1 as const, cards },
+      fixes: null,
+    });
+    const picked = pickEarlierWords(
+      [
+        lesson("now", ["好吃"], {}),
+        lesson("before", ["饺子", "面条", "好吃", "都"], {
+          饺子: state("2026-11-26T10:00:00Z"),
+          面条: state("2026-11-30T10:00:00Z"),
+          好吃: state("2026-11-26T10:00:00Z"),
+        }),
+      ],
+      "now",
+      new Date("2026-11-27T10:00:00Z"),
+    );
+    expect(picked.map((word) => [word.sessionId, word.term])).toEqual([
+      ["before", "饺子"],
+    ]);
   });
 });

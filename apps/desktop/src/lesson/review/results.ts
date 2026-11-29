@@ -32,10 +32,84 @@ export function runScore(results: ReviewResult[]): {
   };
 }
 
+const EARLIER_PREFIX = "lesson:";
+
+/** A card of another lesson, so a review's result goes back to that lesson. */
+export function earlierCardId(sessionId: string, cardId: string): string {
+  return `${EARLIER_PREFIX}${sessionId}|${cardId}`;
+}
+
+export function parseEarlierCardId(
+  cardId: string,
+): { sessionId: string; cardId: string } | null {
+  if (!cardId.startsWith(EARLIER_PREFIX)) return null;
+  const rest = cardId.slice(EARLIER_PREFIX.length);
+  const bar = rest.indexOf("|");
+  return bar > 0
+    ? { sessionId: rest.slice(0, bar), cardId: rest.slice(bar + 1) }
+    : null;
+}
+
+export type CardGrade = { cardId: string; outcome: ReviewOutcome };
+
+function gradesOf(run: ReviewRun): CardGrade[] {
+  const grades: CardGrade[] = [];
+  for (const result of run.results) {
+    if (result.cards?.length) {
+      for (const card of result.cards) {
+        grades.push({
+          cardId: card.cardId,
+          outcome: card.knew ? "knew" : "missed",
+        });
+      }
+    } else if (result.cardId) {
+      grades.push({ cardId: result.cardId, outcome: result.outcome });
+    }
+  }
+  return grades;
+}
+
+function runTime(run: ReviewRun): Date {
+  const ended = new Date(run.endedAt);
+  return Number.isNaN(ended.getTime()) ? new Date() : ended;
+}
+
 /**
- * A review's results laid onto the lesson's practice: a missed or shaky piece
- * brings its card back soon; a known one only moves a card that was due
- * anyway, so a review never pushes a card further than Practise would. A run
+ * Cards moved by a review: a missed or shaky one comes back soon; a known one
+ * only moves if it was due anyway, so a review never pushes a card further
+ * than Practise would.
+ */
+export function gradeCards(
+  current: LessonPracticeDocument,
+  grades: CardGrade[],
+  at: Date,
+): LessonPracticeDocument {
+  const cards = { ...current.cards };
+  for (const { cardId, outcome } of grades) {
+    const state = cards[cardId];
+    const due = !state || new Date(state.due).getTime() <= at.getTime();
+    if (outcome === "knew" && !due) continue;
+    cards[cardId] = scheduleCard(state, gradeOf(outcome), at);
+  }
+  return { ...current, cards };
+}
+
+/** Earlier lessons' cards in a run, by the lesson each belongs to. */
+export function earlierGrades(run: ReviewRun): Map<string, CardGrade[]> {
+  const byLesson = new Map<string, CardGrade[]>();
+  for (const grade of gradesOf(run)) {
+    const earlier = parseEarlierCardId(grade.cardId);
+    if (!earlier) continue;
+    const list = byLesson.get(earlier.sessionId) ?? [];
+    list.push({ cardId: earlier.cardId, outcome: grade.outcome });
+    byLesson.set(earlier.sessionId, list);
+  }
+  return byLesson;
+}
+
+/**
+ * A review's results laid onto the lesson's practice, and kept as one of its
+ * reviews. Cards of earlier lessons are left for their own lessons. A run
  * already counted (sent twice from the phone) changes nothing.
  */
 export function applyReviewRun(
@@ -43,24 +117,11 @@ export function applyReviewRun(
   run: ReviewRun,
 ): LessonPracticeDocument {
   if (current.reviews?.some((review) => review.id === run.id)) return current;
-  const now = new Date(run.endedAt);
-  const at = Number.isNaN(now.getTime()) ? new Date() : now;
-  const cards = { ...current.cards };
-  const grade = (cardId: string, outcome: ReviewOutcome) => {
-    const state = cards[cardId];
-    const due = !state || new Date(state.due).getTime() <= at.getTime();
-    if (outcome === "knew" && !due) return;
-    cards[cardId] = scheduleCard(state, gradeOf(outcome), at);
-  };
-  for (const result of run.results) {
-    if (result.cards?.length) {
-      for (const card of result.cards) {
-        grade(card.cardId, card.knew ? "knew" : "missed");
-      }
-    } else if (result.cardId) {
-      grade(result.cardId, result.outcome);
-    }
-  }
+  const { cards } = gradeCards(
+    current,
+    gradesOf(run).filter((grade) => !parseEarlierCardId(grade.cardId)),
+    runTime(run),
+  );
   const { right, total } = runScore(run.results);
   const record: LessonReviewRecord = {
     id: run.id,
@@ -82,17 +143,35 @@ export function applyReviewRun(
   return { ...current, cards, reviews };
 }
 
-export function recordReviewRun(
+export async function recordReviewRun(
   sessionId: string,
   run: ReviewRun,
 ): Promise<LessonPracticeDocument> {
-  return updateLessonDocument(
+  let counted = false;
+  const next = await updateLessonDocument(
     sessionId,
     "lesson_practice",
     parseLessonPractice,
     emptyLessonPractice,
-    (current) => applyReviewRun(current, run),
+    (current) => {
+      counted = Boolean(current.reviews?.some((review) => review.id === run.id));
+      return applyReviewRun(current, run);
+    },
   );
+  // Words from earlier lessons go back to their own lesson, once per run.
+  if (!counted) {
+    for (const [lessonId, grades] of earlierGrades(run)) {
+      if (lessonId === sessionId) continue;
+      await updateLessonDocument(
+        lessonId,
+        "lesson_practice",
+        parseLessonPractice,
+        emptyLessonPractice,
+        (current) => gradeCards(current, grades, runTime(run)),
+      );
+    }
+  }
+  return next;
 }
 
 /** What goes back into Practise after a review, for the wrap-up. */

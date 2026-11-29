@@ -7,7 +7,13 @@ import { formatClock, parseClock } from "../time";
 import type { LessonSheet, LessonSubject } from "../types";
 import { answerMatches, evaluateExpression, formatAnswer } from "./arith";
 import type { ReviewClipSource } from "./clip-source";
-import { clipOf, type ReviewDraft, seededOrder } from "./drafts";
+import {
+  bare,
+  clipOf,
+  type ReviewDraft,
+  seededOrder,
+  shuffledOrder,
+} from "./drafts";
 import { inlineMathToText, latexToText } from "./latex-text";
 import type { ReviewFace } from "./types";
 
@@ -17,12 +23,13 @@ import type { ReviewFace } from "./types";
  * for a problem, a worked answer with one line made wrong. It only ever writes
  * from the lesson's own sheet, says where from, and never does the sums.
  */
-export const REVIEW_PROMPT_VERSION = "review-plan-v2";
+export const REVIEW_PROMPT_VERSION = "review-plan-v4";
 
 const WRITTEN_KINDS = [
   "contrast",
   "apply_it",
   "sort_it",
+  "in_order",
   "which_formula",
   "twin_problem",
   "spot_slip",
@@ -30,13 +37,13 @@ const WRITTEN_KINDS = [
 type WrittenKind = (typeof WRITTEN_KINDS)[number];
 
 const KINDS_FOR: Record<LessonSubject, WrittenKind[]> = {
-  language: ["contrast", "sort_it"],
+  language: ["contrast", "sort_it", "in_order"],
   topic: ["apply_it", "contrast", "sort_it"],
   maths: ["which_formula", "twin_problem", "spot_slip"],
 };
 
 const MAX_PIECES: Record<LessonSubject, number> = {
-  language: 3,
+  language: 4,
   topic: 4,
   maths: 4,
 };
@@ -90,6 +97,12 @@ const writtenPieceSchema = z.object({
     )
     .default([])
     .describe("sort_it: 4 to 8 short cards"),
+  chunks: z
+    .array(z.string())
+    .default([])
+    .describe(
+      "in_order: one of the class's example sentences in 3 to 6 chunks, in order",
+    ),
   lines: z
     .array(z.string())
     .default([])
@@ -211,6 +224,8 @@ const KIND_LINES: Record<WrittenKind, string> = {
     "- apply_it: a short new case, two to four sentences, that one idea or term from the class explains. Three options from the class's terms and ideas; exactly one fits.",
   sort_it:
     "- sort_it: two or three groups taken from the class and four to eight short cards from the class that belong to them. A card never contains its group's name, or it sorts itself.",
+  in_order:
+    "- in_order: one example sentence from a pattern whose word order matters, cut into three to six chunks (words or short phrases, each different) in the right order, for the student to rebuild. Joined, the chunks must give the sentence exactly as written; name its pattern in from. Never a sentence listed in alreadyInReview: those are asked about elsewhere.",
   which_formula:
     "- which_formula: a short new situation where one of the class's formulas is the tool to use; give its id as formula.",
   twin_problem:
@@ -292,15 +307,19 @@ export function writtenDrafts(
     ids,
     clips,
     teacher,
+    used = [],
   }: {
     sheet: LessonSheet;
     subject: LessonSubject;
     ids: Set<string>;
     clips: ReviewClipSource;
     teacher: string;
+    /** Sentences other pieces already ask about, not to build again. */
+    used?: string[];
   },
 ): ReviewDraft[] {
   const allowed = new Set<WrittenKind>(KINDS_FOR[subject]);
+  const taken = new Set(used.map(bare));
   const label = teacher.trim() || t`Teacher`;
   const drafts: ReviewDraft[] = [];
   const seen = new Set<string>();
@@ -310,6 +329,12 @@ export function writtenDrafts(
     if (from.length === 0) continue;
     const draft = toDraft(piece, from, sheet, label, clips);
     if (!draft) continue;
+    if (
+      draft.body.type === "order" &&
+      taken.has(bare(draft.body.items.map((item) => item.text).join("")))
+    ) {
+      continue;
+    }
     const key = `${draft.kind}|${draft.prompt}|${JSON.stringify(draft.body)}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -343,8 +368,17 @@ function toDraft(
         return null;
       }
       const order = seededOrder(options.length, situation);
+      // The teacher saying the right line, when it was said in class, beats
+      // the time the AI gave for the explanation.
+      const said = clipOf(
+        clips.line(options[piece.answer]!, parseClock(piece.clipAt), {
+          maxMs: 8_000,
+        }),
+        teacher,
+      );
       return {
         ...base,
+        clips: said ? [said] : base.clips,
         kind: piece.piece,
         source:
           piece.piece === "apply_it"
@@ -402,6 +436,36 @@ function toDraft(
           type: "sort",
           groups: groups.map((title) => ({ title, hint: "" })),
           cards: order.map((index) => cards[index]!),
+        },
+      };
+    }
+    case "in_order": {
+      const chunks = piece.chunks.map((chunk) => chunk.trim()).filter(Boolean);
+      if (chunks.length < 3 || chunks.length > 6) return null;
+      if (new Set(chunks).size !== chunks.length) return null;
+      // Only a sentence the class really had, rebuilt exactly.
+      const joined = bare(chunks.join(""));
+      const sentence = sheet.patterns
+        .flatMap((pattern) => pattern.examples)
+        .find((example) => bare(example.text) === joined);
+      if (!sentence) return null;
+      const said = clipOf(
+        clips.line(sentence.text, sentence.atMs, { maxMs: 8_000 }),
+        teacher,
+      );
+      return {
+        ...base,
+        clips: said ? [said] : base.clips,
+        kind: "in_order",
+        source: t`Built from a sentence in class`,
+        prompt: piece.ask.trim() || t`Put the words in order.`,
+        body: {
+          type: "order",
+          context: sentence.translation.trim()
+            ? { text: sentence.translation.trim() }
+            : null,
+          items: chunks.map((text) => ({ text, learning: true })),
+          shuffled: shuffledOrder(chunks.length, joined),
         },
       };
     }
@@ -498,6 +562,7 @@ export async function writeReviewPieces({
   subject,
   subjectName,
   explainIn,
+  used = [],
   signal,
 }: {
   model: LanguageModel;
@@ -505,9 +570,12 @@ export async function writeReviewPieces({
   subject: LessonSubject;
   subjectName: string;
   explainIn: string;
+  /** Sentences Mirna's own pieces already ask about. */
+  used?: string[];
   signal?: AbortSignal;
 }): Promise<WrittenReview> {
   const { material } = reviewMaterial(sheet);
+  if (used.length > 0) material.alreadyInReview = used;
   let streamError: unknown;
   const result = streamText({
     model,

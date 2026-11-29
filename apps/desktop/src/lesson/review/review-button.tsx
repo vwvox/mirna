@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
 
 import { DeviceMobile, Laptop, Play } from "@anlg/ui/components/icons";
 import { Button } from "@anlg/ui/components/ui/button";
@@ -10,8 +11,13 @@ import { useLessonSheet } from "../queries";
 import { parseLessonPractice } from "../schema";
 import { requestReviewPlan, useReviewPlanStatus } from "./auto";
 import { useReviewPlanQuery } from "./document";
+import { loadEarlierWords, withEarlierWords } from "./earlier";
 import { ReviewPlayer } from "./review-player";
-import { piecesFor, type ReviewLength } from "./types";
+import {
+  piecesFor,
+  type ReviewLength,
+  type ReviewPlanDocument,
+} from "./types";
 
 import { useLanguageModel } from "~/ai/hooks";
 
@@ -31,12 +37,30 @@ export function ReviewButton({
     Boolean(state.bySession[sessionId]),
   );
   const model = useLanguageModel("enhance");
+  // Earlier lessons' words due again, for the end of the 10 minutes.
+  const earlier = useQuery({
+    queryKey: ["lesson-review-earlier", sessionId],
+    queryFn: () => loadEarlierWords(sessionId),
+    enabled: Boolean(document),
+  });
+  const withEarlier = useMemo(
+    () =>
+      document && earlier.data
+        ? { ...document, plan: withEarlierWords(document.plan, earlier.data) }
+        : document,
+    [document, earlier.data],
+  );
+  // What is played stays as it was when the review started.
   const [playing, setPlaying] = useState<{
     length: ReviewLength;
     extra: boolean;
+    document: ReviewPlanDocument;
   } | null>(null);
   const hasSheet = Boolean(sheet);
   const hasPlan = Boolean(document);
+  const play = (length: ReviewLength) => {
+    if (withEarlier) setPlaying({ length, extra: false, document: withEarlier });
+  };
 
   // Lessons written up before reviews get theirs the first time they're
   // opened. Only once the stored plan has loaded: asking while it loads would
@@ -48,15 +72,15 @@ export function ReviewButton({
   }, [hasPlan, hasSheet, model, planLoading, sessionId]);
 
   if (!sheet) return null;
-  const short = document ? piecesFor(document.plan, 5) : [];
-  const long = document?.plan.pieces ?? [];
+  const short = withEarlier ? piecesFor(withEarlier.plan, 5) : [];
+  const long = withEarlier?.plan.pieces ?? [];
 
   return (
     <>
       <div className="flex items-center gap-1">
         <Button
           size="sm"
-          onClick={() => setPlaying({ length: 5, extra: false })}
+          onClick={() => play(5)}
           disabled={short.length === 0}
           title={
             short.length === 0
@@ -72,25 +96,28 @@ export function ReviewButton({
           <Trans>Review · 5 min</Trans>
         </Button>
         {long.length > short.length ? (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setPlaying({ length: 10, extra: false })}
-          >
+          <Button size="sm" variant="outline" onClick={() => play(10)}>
             <Trans>10 min</Trans>
           </Button>
         ) : null}
       </div>
-      {playing && document ? (
+      {playing ? (
         <ReviewPlayer
           key={`${playing.length}:${playing.extra}`}
           sessionId={sessionId}
           title={title}
-          document={document}
+          document={playing.document}
           length={playing.length}
           extra={playing.extra}
-          onMore={() => setPlaying({ length: 5, extra: true })}
-          onClose={() => setPlaying(null)}
+          onMore={() =>
+            setPlaying((current) =>
+              current && { ...current, length: 5, extra: true },
+            )
+          }
+          onClose={() => {
+            setPlaying(null);
+            void earlier.refetch();
+          }}
         />
       ) : null}
     </>

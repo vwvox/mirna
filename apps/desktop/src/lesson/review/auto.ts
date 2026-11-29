@@ -17,7 +17,7 @@ import {
   segmentClipSource,
 } from "./clip-source";
 import { parseReviewPlanDocument } from "./document";
-import { lessonDrafts, type ReviewDraft } from "./drafts";
+import { lessonDrafts, type ReviewDraft, sentencesInDrafts } from "./drafts";
 import { assemblePlan } from "./plan";
 import {
   REVIEW_PROMPT_VERSION,
@@ -173,12 +173,14 @@ async function makePlan(
   }
 
   setWriting(sessionId, true);
+  const used = sentencesInDrafts(own);
   const written = await writeReviewPieces({
     model,
     sheet: sheetDocument.sheet,
     subject,
     subjectName: lesson.settings.subjectName ?? "",
     explainIn: lesson.settings.explainIn,
+    used,
   });
   const { ids } = reviewMaterial(sheetDocument.sheet);
   const extra = writtenDrafts(written, {
@@ -187,6 +189,7 @@ async function makePlan(
     ids,
     clips,
     teacher: "",
+    used,
   });
   await writePlan([...extra, ...own], modelName, fullHash);
 }

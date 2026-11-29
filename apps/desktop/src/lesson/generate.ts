@@ -40,7 +40,7 @@ import { sha256Hex } from "~/session/attachments";
 import { loadSessionContentSnapshot } from "~/session/content-queries";
 
 const MAX_TRANSCRIPT_CHARS = 160_000;
-const PROMPT_VERSION = "lesson-sheet-v4";
+const PROMPT_VERSION = "lesson-sheet-v5";
 const SUBJECT_PROMPT_VERSION = "subject-sheet-v2";
 
 const clock = z
@@ -94,7 +94,7 @@ export const aiSheetSchema = z.object({
             z.object({
               text: z
                 .string()
-                .describe("An example used in the lesson, as said"),
+                .describe("An example used in the lesson, its words as said"),
               translation: z.string().default(""),
               at: clock,
             }),
@@ -145,7 +145,7 @@ export const aiSheetSchema = z.object({
     .array(z.object({ text: z.string(), translation: z.string() }))
     .default([])
     .describe(
-      "Up to 120 full sentences spoken in the language being learned, copied exactly from the transcript, each with a translation",
+      "Up to 120 full sentences spoken in the language being learned, their words as said, each with a translation",
     ),
 });
 
@@ -154,14 +154,14 @@ type AiSheet = z.infer<typeof aiSheetSchema>;
 const SYSTEM_PROMPT = `You write study sheets for a student who records their language lessons.
 The transcript comes from speech recognition, so expect misheard words; prefer what the context makes likely and leave out what you can't make sense of.
 Lines are "[time] Speaker: text". "Teacher" is the teacher, "Student" is the student.
-Write every explanation, meaning and translation in EXPLAIN_IN. Keep terms and examples in LEARNING exactly as written in the transcript.
+Write every explanation, meaning and translation in EXPLAIN_IN. Keep the words of terms and examples in LEARNING as they were said, but write them cleanly: one sentence where speech recognition broke a sentence into pieces with full stops, with the normal punctuation of LEARNING.SCRIPT_RULE
 Only include what actually happened in this lesson. Never invent vocabulary, corrections or homework.
 - topic: what the lesson covered in a few words, with key terms in LEARNING.
 - vocabulary: words and phrases the lesson taught or practised, most important first, at most 40.
   - reading: READING_RULE
   - note: the word's type in EXPLAIN_IN, in two or three words ("noun, f", "verb, irregular", "adjective", "phrase").ARTICLE_RULE
 - patterns: grammar points the teacher explained, with examples taken from the lesson.
-- corrections: times the teacher corrected what the student said (pronunciation, tones, word order, a missing word).
+- corrections: times the teacher corrected something the student said in LEARNING (pronunciation, tones, word order, a missing word). In said, give what the student said; if speech recognition turned their attempt into nonsense, write how it sounded in Latin letters, or leave that correction out. Never list a word the transcript misheard that nobody corrected, or a misunderstanding written in EXPLAIN_IN.
 - homework: only tasks the teacher actually set.
 - markAnswers: one entry for every mark id given, saying what happened around that moment.`;
 
@@ -170,6 +170,18 @@ Only include what actually happened in this lesson. Never invent vocabulary, cor
 // JSON mode unless the prompt says "json". So the prompt carries both.
 const OUTPUT_INSTRUCTIONS = `Reply with one JSON object and nothing else, matching this JSON schema:
 ${JSON.stringify(z.toJSONSchema(aiSheetSchema))}`;
+
+/**
+ * Speech recognition mixes traditional characters into Mandarin; a learner of
+ * simplified Chinese should only see those, and the other way round.
+ */
+export function scriptRule(learningCode: string): string {
+  const code = learningCode.toLowerCase();
+  if (baseLanguageCode(code) !== "zh") return "";
+  return /hant|-tw|-hk|-mo/.test(code)
+    ? " Write Chinese in traditional characters, even where the transcript has simplified ones."
+    : " Write Chinese in simplified characters, even where the transcript has traditional ones.";
+}
 
 /** The language sheet's instructions, for language codes ("es", "en"). */
 export function lessonSheetSystemPrompt(
@@ -186,6 +198,7 @@ export function lessonSheetSystemPrompt(
     readingRule(learningCode, learning),
   )
     .replace(/ARTICLE_RULE/g, articleRule)
+    .replace(/SCRIPT_RULE/g, scriptRule(learningCode))
     .replace(/LEARNING/g, learning)
     .replace(/EXPLAIN_IN/g, explainIn);
   return `${instructions}\n\n${OUTPUT_INSTRUCTIONS}`;

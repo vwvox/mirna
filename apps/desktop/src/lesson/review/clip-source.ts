@@ -2,17 +2,28 @@ import type { RenderedTranscriptSegment } from "@anlg/plugin-transcription";
 
 import {
   type ClipRange,
+  type LineClip,
   correctionClips,
+  findLineClip,
   findTermOccurrences,
   pickTermClip,
   recordingChannels,
 } from "../clips";
-import type { LessonRoleOf } from "../roles";
+import type { LessonRole, LessonRoleOf } from "../roles";
 
 /** Where a review finds the moments it plays. */
 export type ReviewClipSource = {
   /** The teacher saying a word or term, closest to when it was taught. */
   term(term: string, aroundMs: number | null): ClipRange | null;
+  /**
+   * A whole sentence as it was said, found by its words near `aroundMs`; null
+   * when it isn't in the transcript, so nothing else gets played instead.
+   */
+  line(
+    text: string,
+    aroundMs: number | null,
+    options?: { maxMs?: number; prefer?: LessonRole },
+  ): LineClip | null;
   /** The speech from about `atMs`: a sentence, an explanation. */
   speech(atMs: number | null, maxMs?: number): ClipRange | null;
   /** The student's line before a correction and the teacher's answer. */
@@ -25,6 +36,7 @@ export type ReviewClipSource = {
 /** No recording to play from. */
 export const NO_CLIPS: ReviewClipSource = {
   term: () => null,
+  line: () => null,
   speech: () => null,
   correction: () => ({ you: null, teacher: null }),
 };
@@ -68,6 +80,14 @@ export function segmentClipSource(
         aroundMs,
       );
       return found ?? speech(aroundMs, 4_000);
+    },
+    line(text, aroundMs, { maxMs = 12_000, prefer = "teacher" } = {}) {
+      return findLineClip(segments, text, aroundMs, {
+        roleOf,
+        channelOf,
+        prefer,
+        maxMs,
+      });
     },
     speech,
     correction(atMs) {

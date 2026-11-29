@@ -1,6 +1,7 @@
 import { t } from "@lingui/core/macro";
 
 import type { ClipRange } from "../clips";
+import { languageName, scriptPattern } from "../languages";
 import { practiceCardId } from "../practice";
 import { formatClock } from "../time";
 import type {
@@ -230,7 +231,10 @@ export function patternDrafts(input: ReviewInput): ReviewDraft[] {
         explain: "",
         clips: clips(
           ...examples.map((example) =>
-            clipOf(input.clips.speech(example.atMs, 8_000), teacher),
+            clipOf(
+              input.clips.line(example.text, example.atMs, { maxMs: 8_000 }),
+              teacher,
+            ),
           ),
         ),
         cardId: null,
@@ -351,57 +355,172 @@ export function formulaDrafts(input: ReviewInput): ReviewDraft[] {
   });
 }
 
-export function listenDrafts(input: ReviewInput): ReviewDraft[] {
-  if (input.subject !== "language") return [];
-  const teacher = teacherLabel(input);
-  const sentences = input.sheet.patterns.flatMap((pattern) =>
+type LessonPattern = LessonSheet["patterns"][number];
+type LessonSentence = LessonPattern["examples"][number] & {
+  pattern: LessonPattern;
+};
+
+/**
+ * The lesson's example sentences, one from each pattern before a second from
+ * any, so a review doesn't spend itself on the first pattern.
+ */
+export function lessonSentences(sheet: LessonSheet): LessonSentence[] {
+  const byPattern = sheet.patterns.map((pattern) =>
     pattern.examples
-      .filter(
-        (example) =>
-          example.text.trim() &&
-          example.translation.trim() &&
-          example.atMs !== null,
-      )
+      .filter((example) => example.text.trim() && example.translation.trim())
       .map((example) => ({ ...example, pattern })),
   );
+  const sentences: LessonSentence[] = [];
+  for (let round = 0; byPattern.some((list) => list[round]); round++) {
+    for (const list of byPattern) {
+      if (list[round]) sentences.push(list[round]!);
+    }
+  }
+  return sentences;
+}
+
+const QUESTION_END = /[?？]\s*$/u;
+const SENTENCE_END = /[\s.。!！?？]+$/u;
+
+/**
+ * Two wrong meanings for a listen piece, in the right one's form (a question
+ * against a question) and of about its length, so its punctuation or size
+ * doesn't give it away.
+ */
+export function wrongMeanings(right: string, others: string[]): string[] {
+  const question = QUESTION_END.test(right);
+  return seededOrder(others.length, right)
+    .map((index, order) => {
+      const text = others[index]!;
+      const gap =
+        Math.abs(text.length - right.length) / Math.max(right.length, 1);
+      return {
+        text,
+        order,
+        sameForm: QUESTION_END.test(text) === question,
+        far: gap > 0.6,
+      };
+    })
+    .sort(
+      (a, b) =>
+        Number(b.sameForm) - Number(a.sameForm) ||
+        Number(a.far) - Number(b.far) ||
+        a.order - b.order,
+    )
+    .slice(0, 2)
+    .map((entry) => entry.text);
+}
+
+const LISTEN_PIECES = 3;
+const SAY_PIECES = 2;
+
+/**
+ * Pieces from the lesson's sentences: what did the teacher say (hear it), and
+ * say it yourself from its meaning (say it), never the same sentence twice.
+ * Each plays the sentence where it was actually said; a listen piece needs
+ * that, so a sentence that can't be found is left for "say it".
+ */
+export function sentenceDrafts(input: ReviewInput): ReviewDraft[] {
+  if (input.subject !== "language") return [];
+  const teacher = teacherLabel(input);
+  // A slip's right answer is already its own piece.
+  const slipAnswers = new Set(
+    input.sheet.corrections.map((item) => bare(item.corrected)),
+  );
+  const all = lessonSentences(input.sheet);
+  const sentences = all
+    .filter((sentence) => !slipAnswers.has(bare(sentence.text)))
+    .map((sentence) => ({
+      sentence,
+      clip: clipOf(
+        input.clips.line(sentence.text, sentence.atMs, { maxMs: 8_000 }),
+        teacher,
+      ),
+    }));
   const meanings = [
-    ...sentences.map((sentence) => sentence.translation.trim()),
+    ...all.map((sentence) => sentence.translation.trim()),
     ...input.sheet.translations.map((item) => item.translation.trim()),
   ].filter(Boolean);
-  const drafts: ReviewDraft[] = [];
-  for (const sentence of sentences.slice(0, 3)) {
-    const listen = clipOf(input.clips.speech(sentence.atMs, 8_000), teacher);
-    if (!listen) continue;
+
+  const listen: ReviewDraft[] = [];
+  const used = new Set<LessonSentence>();
+  for (const { sentence, clip } of sentences) {
+    if (listen.length === LISTEN_PIECES) break;
+    if (!clip) continue;
     const right = sentence.translation.trim();
     const others = [
       ...new Set(meanings.filter((meaning) => meaning !== right)),
     ];
     if (others.length < 2) continue;
-    const picked = seededOrder(others.length, right)
-      .slice(0, 2)
-      .map((index) => others[index]!);
-    const pool = [right, ...picked];
+    const pool = [right, ...wrongMeanings(right, others)];
+    // A question mark on one option alone would give it away.
+    const mixed = new Set(pool.map((text) => QUESTION_END.test(text))).size > 1;
+    const shown = mixed
+      ? pool.map((text) => text.replace(SENTENCE_END, ""))
+      : pool;
     const order = seededOrder(pool.length, `${right}|choice`);
-    drafts.push({
+    used.add(sentence);
+    listen.push({
       kind: "listen_pick",
       written: false,
-      source: t`${teacher} at ${at(sentence.atMs)}`,
+      source: t`${teacher} at ${at(clip.startMs)}`,
       prompt: t`Listen. What did ${teacher} say?`,
       body: {
         type: "choice",
         context: null,
-        listen,
-        options: order.map((index) => ({ text: pool[index]! })),
+        listen: clip,
+        options: order.map((index) => ({ text: shown[index]! })),
         answer: order.indexOf(0),
         reveal: [{ text: sentence.text.trim(), sub: right, learning: true }],
       },
       explain: sentence.pattern.explanation.trim(),
-      clips: clips(listen),
+      clips: clips(clip),
       cardId: null,
       markId: null,
     });
   }
-  return drafts;
+
+  // Patterns the listen pieces didn't reach come first, then ones with the
+  // teacher's voice to check against.
+  const heard = new Set([...used].map((sentence) => sentence.pattern));
+  const rank = (entry: (typeof sentences)[number]) =>
+    (heard.has(entry.sentence.pattern) ? 2 : 0) + (entry.clip ? 0 : 1);
+  const say = sentences
+    .filter(({ sentence }) => !used.has(sentence))
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, SAY_PIECES)
+    .map(({ sentence, clip }): ReviewDraft => {
+      const pattern = sentence.pattern.pattern.trim();
+      return {
+        kind: "from_memory",
+        written: false,
+        source: clip
+          ? t`${teacher} at ${at(clip.startMs)}`
+          : t`Sentence from class`,
+        prompt: t`Say it in ${languageName(input.settings.learning)}, then check.`,
+        body: {
+          type: "reveal",
+          front: { text: sentence.translation.trim() },
+          back: [
+            { text: sentence.text.trim(), learning: true },
+            ...(pattern
+              ? [
+                  {
+                    text: pattern,
+                    sub: sentence.pattern.explanation.trim() || undefined,
+                    learning: true,
+                  },
+                ]
+              : []),
+          ],
+        },
+        explain: "",
+        clips: clips(clip),
+        cardId: null,
+        markId: null,
+      };
+    });
+  return [...listen, ...say];
 }
 
 export function markDrafts(input: ReviewInput): ReviewDraft[] {
@@ -432,45 +551,204 @@ export function markDrafts(input: ReviewInput): ReviewDraft[] {
     }));
 }
 
+const FILLERS = new Set([
+  "呃",
+  "嗯",
+  "啊",
+  "额",
+  "哦",
+  "唔",
+  "uh",
+  "um",
+  "er",
+  "erm",
+]);
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+
+/**
+ * What the student said without the recogniser's "呃" and false starts:
+ * "我。我喜欢，我，我，都喜欢。呃。苹果。" reads "我喜欢，我，都喜欢，苹果。".
+ */
+export function withoutFillers(text: string): string {
+  const parts = text
+    .split(/[，,。.、；;！!？?…]+/u)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length < 3) return text.trim();
+  const kept = parts.filter((part) => !FILLERS.has(part.toLowerCase()));
+  const said = kept.filter((part, index) => {
+    const next = kept[index + 1];
+    return !next || !next.startsWith(part);
+  });
+  if (said.length === 0) return text.trim();
+  const unspaced = UNSPACED.test(text);
+  const end = QUESTION_END.test(text)
+    ? unspaced
+      ? "？"
+      : "?"
+    : unspaced
+      ? "。"
+      : ".";
+  return `${said.join(unspaced ? "，" : ", ")}${end}`;
+}
+
+/**
+ * A slip's two lines: what was said and the right way. The lines found by
+ * their words come first, since the sheet's time is an estimate and the
+ * voices around it are often the wrong moment; the voices are kept for what
+ * the words can't find, such as an attempt the recogniser heard as noise.
+ */
+export function slipLines(
+  clips: ReviewClipSource,
+  slip: { said: string; corrected: string; atMs: number | null },
+  { byWords, script }: { byWords: boolean; script: RegExp | null },
+): { you: ClipRange | null; answer: ClipRange | null; answerIsYours: boolean } {
+  const found = clips.correction(slip.atMs);
+  const saidLine = byWords
+    ? clips.line(slip.said, slip.atMs, { prefer: "student", maxMs: 6_000 })
+    : null;
+  const rightLine =
+    byWords && (!script || mostlyIn(slip.corrected, script))
+      ? clips.line(slip.corrected, slip.atMs, { maxMs: 6_000 })
+      : null;
+  // One line can't be both the slip and its answer.
+  const sameLine =
+    saidLine !== null &&
+    rightLine !== null &&
+    saidLine.startMs === rightLine.startMs &&
+    saidLine.endMs === rightLine.endMs;
+  const answerLine = sameLine ? null : rightLine;
+  return {
+    you: saidLine ?? found.you,
+    answer: answerLine ?? found.teacher,
+    answerIsYours: answerLine?.role === "student",
+  };
+}
+
+/** Whether a line is mostly in the language's own script rather than Latin letters. */
+function mostlyIn(text: string, script: RegExp): boolean {
+  const own = text.match(new RegExp(script.source, "gu"))?.length ?? 0;
+  const latin = text.match(/\p{Script=Latin}/gu)?.length ?? 0;
+  return own > 0 && own >= latin;
+}
+
+/** Text to compare: lower case, without spaces or punctuation. */
+export function bare(text: string): string {
+  return text.toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
+}
+
+/** The sheet's word a correction was about, when it is most of what was meant. */
+function triedWord(
+  corrected: string,
+  vocabulary: LessonSheet["vocabulary"],
+): LessonSheet["vocabulary"][number] | null {
+  const target = bare(corrected);
+  let best: LessonSheet["vocabulary"][number] | null = null;
+  for (const word of vocabulary) {
+    const term = bare(word.term);
+    if (!term || !word.meaning.trim() || !target.includes(term)) continue;
+    if (!best || term.length > bare(best.term).length) best = word;
+  }
+  return best && bare(best.term).length * 2 >= target.length ? best : null;
+}
+
+/**
+ * Slips: what the student said and what it should have been. In a language
+ * the line has to be in that language: speech recognition writes a word the
+ * student couldn't say yet as noise ("basing" for 背心), so those become
+ * "how do you say it?" for the sheet's word, and notes in English are left out.
+ */
 export function slipDrafts(input: ReviewInput): ReviewDraft[] {
   const teacher = teacherLabel(input);
   const language = input.subject === "language";
+  const script = language ? scriptPattern(input.settings.learning) : null;
   return input.sheet.corrections
     .filter((item) => item.said.trim() && item.corrected.trim())
-    .slice(0, 4)
-    .map((item) => {
-      const found = input.clips.correction(item.atMs);
-      return {
-        kind: "fix_it" as const,
-        written: false,
-        source:
-          item.atMs !== null ? t`Your slip at ${at(item.atMs)}` : t`Your slip`,
-        prompt: language
-          ? t`You said this in class. How should it be?`
-          : t`This went wrong in class. What is right?`,
-        body: {
-          type: "reveal" as const,
-          front: {
-            text: inlineMathToText(item.said.trim()),
-            struck: true,
-            learning: language,
+    .flatMap((item): ReviewDraft[] => {
+      if (script && !mostlyIn(item.said, script)) {
+        const word = triedWord(item.corrected, input.sheet.vocabulary);
+        if (!word) return [];
+        return [
+          {
+            kind: "fix_it",
+            written: false,
+            source:
+              item.atMs !== null
+                ? t`You tried it at ${at(item.atMs)}`
+                : t`You tried it in class`,
+            prompt: t`You tried to say this in class. How do you say it?`,
+            body: {
+              type: "reveal",
+              front: { text: word.meaning.trim() },
+              back: [
+                {
+                  text: word.term.trim(),
+                  reading: word.reading.trim() || undefined,
+                  learning: true,
+                },
+                ...(item.why.trim() ? [{ text: item.why.trim() }] : []),
+              ],
+            },
+            explain: "",
+            clips: clips(
+              clipOf(
+                input.clips.term(word.term, item.atMs ?? word.heardAtMs),
+                teacher,
+              ),
+            ),
+            cardId: practiceCardId("word", word.term),
+            markId: null,
           },
-          back: [
-            {
-              text: inlineMathToText(item.corrected.trim()),
+        ];
+      }
+      const lines = slipLines(input.clips, item, {
+        byWords: language,
+        script,
+      });
+      const you = clipOf(lines.you, t`You`);
+      // Saying it right yourself, after the teacher, is your line.
+      const answer = clipOf(
+        lines.answer,
+        lines.answerIsYours ? t`You` : teacher,
+      );
+      return [
+        {
+          kind: "fix_it",
+          written: false,
+          source:
+            item.atMs !== null
+              ? t`Your slip at ${at(item.atMs)}`
+              : t`Your slip`,
+          prompt: language
+            ? t`You said this in class. How should it be?`
+            : t`This went wrong in class. What is right?`,
+          body: {
+            type: "reveal",
+            front: {
+              text: language
+                ? withoutFillers(item.said)
+                : inlineMathToText(item.said.trim()),
+              struck: true,
               learning: language,
             },
-            ...(item.why.trim()
-              ? [{ text: inlineMathToText(item.why.trim()) }]
-              : []),
-          ],
+            back: [
+              {
+                text: inlineMathToText(item.corrected.trim()),
+                learning: language,
+              },
+              ...(item.why.trim()
+                ? [{ text: inlineMathToText(item.why.trim()) }]
+                : []),
+            ],
+          },
+          explain: "",
+          clips: clips(you, answer),
+          cardId: null,
+          markId: null,
         },
-        explain: "",
-        clips: clips(clipOf(found.you, t`You`), clipOf(found.teacher, teacher)),
-        cardId: null,
-        markId: null,
-      };
-    });
+      ];
+    })
+    .slice(0, 4);
 }
 
 export function questionDrafts(input: ReviewInput): ReviewDraft[] {
@@ -608,6 +886,27 @@ export function problemDrafts(input: ReviewInput): ReviewDraft[] {
 }
 
 /** Every piece the lesson itself offers, without any AI. */
+/**
+ * The class sentences Mirna's own pieces already ask about: what a listen
+ * piece plays, what a "say it" piece asks for and a slip's right answer.
+ */
+export function sentencesInDrafts(drafts: ReviewDraft[]): string[] {
+  const sentences = drafts.flatMap((draft) => {
+    const body = draft.body;
+    if (draft.kind === "listen_pick" && body.type === "choice") {
+      return body.reveal.map((item) => item.text);
+    }
+    if (
+      (draft.kind === "from_memory" || draft.kind === "fix_it") &&
+      body.type === "reveal"
+    ) {
+      return body.back.slice(0, 1).map((item) => item.text);
+    }
+    return [];
+  });
+  return [...new Set(sentences.map((text) => text.trim()).filter(Boolean))];
+}
+
 export function lessonDrafts(input: ReviewInput): ReviewDraft[] {
   return [
     ...bigPictureDrafts(input),
@@ -615,7 +914,7 @@ export function lessonDrafts(input: ReviewInput): ReviewDraft[] {
     ...(input.subject === "language" ? patternDrafts(input) : []),
     ...quickFireDrafts(input),
     ...formulaDrafts(input),
-    ...listenDrafts(input),
+    ...sentenceDrafts(input),
     ...markDrafts(input),
     ...slipDrafts(input),
     ...questionDrafts(input),

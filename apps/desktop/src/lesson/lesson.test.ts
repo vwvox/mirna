@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { RenderedTranscriptSegment } from "@anlg/plugin-transcription";
 import { computeCurrentNoteTab, createEditorTabs } from "@anlg/utils/session";
 
-import { findTermOccurrences, pickTermClip, recordingChannels } from "./clips";
+import {
+  findLineClip,
+  findTermOccurrences,
+  pickTermClip,
+  recordingChannels,
+} from "./clips";
 import { summarizeTalk } from "./components/talk-strip";
 import { buildAnkiText, buildPlecoText } from "./export";
 import {
@@ -54,6 +59,50 @@ describe("clock", () => {
     expect(parseClock("[1:02:05]")).toBe(3_725_000);
     expect(parseClock("")).toBeNull();
     expect(parseClock("12:75")).toBeNull();
+  });
+});
+
+describe("sentence clips", () => {
+  // One channel, as a recording on the phone or in the room has.
+  const lesson = [
+    segment("DirectMic", [["你想吃点儿什么？", 598_000, 600_400]]),
+    segment("DirectMic", [["您要。", 611_000, 611_400]]),
+    segment("DirectMic", [["大杯还是小杯？", 611_400, 613_200]]),
+    segment("DirectMic", [["你要打包还是在这儿和？", 671_000, 674_000]]),
+    segment("DirectMic", [["您要大杯还是小杯？", 950_000, 952_000]]),
+  ];
+
+  it("finds a sentence where it was said, though the sheet's time is off", () => {
+    const clip = findLineClip(lesson, "您要。大杯还是小杯？", 599_000)!;
+    expect(clip.startMs).toBe(611_000 - 300);
+    expect(clip.endMs).toBeGreaterThanOrEqual(613_200);
+  });
+
+  it("takes the time it was said closest to the sheet's", () => {
+    expect(findLineClip(lesson, "您要大杯还是小杯", 940_000)!.startMs).toBe(
+      950_000 - 300,
+    );
+  });
+
+  it("allows a misheard word near the sheet's time", () => {
+    const clip = findLineClip(lesson, "你要打包，还是在这儿喝？", 671_000)!;
+    expect(clip.startMs).toBe(671_000 - 300);
+  });
+
+  it("plays nothing rather than the wrong moment", () => {
+    expect(findLineClip(lesson, "微信还是支付宝？", 600_000)).toBeNull();
+  });
+
+  it("starts at the words that match, not at a stray one said earlier", () => {
+    // From the Grammar lesson: the sentence came 20 s after a lone 也.
+    const grammar = [
+      segment("DirectMic", [["也。", 316_000, 316_500]]),
+      segment("DirectMic", [["瓜和西瓜。我。都喜欢。", 336_000, 339_000]]),
+    ];
+    const clip = findLineClip(grammar, "苹果和西瓜，我都喜欢。", 298_000, {
+      maxMs: 6_000,
+    })!;
+    expect(clip.startMs).toBe(336_000 - 300);
   });
 });
 
@@ -165,9 +214,24 @@ describe("study sheet", () => {
     expect(system).toMatch(/\bJSON\b/);
     expect(system).toContain('"vocabulary"');
     expect(system).toContain('"markAnswers"');
-    expect(system).toContain("Keep terms and examples in Chinese");
+    expect(system).toContain("Keep the words of terms and examples in Chinese");
     expect(system).toContain("reading: Pinyin with tone marks.");
-    expect(system).not.toMatch(/LEARNING|EXPLAIN_IN|READING_RULE|ARTICLE_RULE/);
+    expect(system).not.toMatch(
+      /LEARNING|EXPLAIN_IN|READING_RULE|ARTICLE_RULE|SCRIPT_RULE/,
+    );
+  });
+
+  it("asks for clean sentences, simplified characters and real slips", () => {
+    const chinese = lessonSheetSystemPrompt("zh", "en");
+    expect(chinese).toContain("one sentence where speech recognition broke");
+    expect(chinese).toContain("simplified characters");
+    expect(chinese).toContain("Never list a word the transcript misheard");
+    expect(lessonSheetSystemPrompt("zh-TW", "en")).toContain(
+      "traditional characters",
+    );
+    expect(lessonSheetSystemPrompt("es", "en")).not.toMatch(
+      /simplified|traditional/,
+    );
   });
 
   it("asks for the reading each script needs, and articles where nouns have them", () => {
