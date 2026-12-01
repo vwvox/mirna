@@ -6,6 +6,7 @@ Default permissions for the plugin
 
 - `allow-capture-target`
 - `allow-play-dictation-sound`
+- `allow-copy-dictation-text`
 - `allow-dictation-target-app`
 - `allow-begin-dictation`
 - `allow-attach-dictation-stream`
@@ -191,6 +192,32 @@ Enables the complete_dictation command without any pre-configured scope.
 <td>
 
 Denies the complete_dictation command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`dictation:allow-copy-dictation-text`
+
+</td>
+<td>
+
+Enables the copy_dictation_text command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`dictation:deny-copy-dictation-text`
+
+</td>
+<td>
+
+Denies the copy_dictation_text command without any pre-configured scope.
 
 </td>
 </tr>

@@ -1,4 +1,4 @@
-import { generateText, type LanguageModel } from "ai";
+import { generateText, type JSONValue, type LanguageModel } from "ai";
 
 import {
   commands,
@@ -55,6 +55,20 @@ async function refine(
   return resolve(plan.pending, reply, unreachable);
 }
 
+/**
+ * Cleanup is a short rewrite the person is waiting on, so the model answers without thinking
+ * first. DeepSeek V4 thinks by default (at high effort), which made a one-sentence cleanup take
+ * 1.5–3 s; other providers keep their own settings here.
+ */
+export function quickReplyOptions(
+  model: LanguageModel,
+): Record<string, Record<string, JSONValue>> | undefined {
+  const provider = typeof model === "string" ? model : model.provider;
+  if (provider.split(".")[0] === "deepseek")
+    return { deepseek: { thinking: { type: "disabled" } } };
+  return undefined;
+}
+
 async function ask(
   model: LanguageModel,
   call: { system: string; prompt: string; deadlineMs: number },
@@ -75,6 +89,7 @@ async function ask(
         model,
         system: call.system,
         prompt: call.prompt,
+        providerOptions: quickReplyOptions(model),
         // A retry would run past the deadline that decides between this and the raw words.
         maxRetries: 0,
         abortSignal: stop,

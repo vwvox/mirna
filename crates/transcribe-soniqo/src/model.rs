@@ -190,6 +190,16 @@ impl SoniqoModel {
             .all(|language| self.supports_language(language))
     }
 
+    /// Whether a recording must have its language checked before it is transcribed. Only the
+    /// person's own list of languages (`trusted`), every one known to the model, can skip it.
+    pub fn needs_language_check(
+        self,
+        trusted: bool,
+        languages: &[anlg_language::Language],
+    ) -> bool {
+        !(trusted && !languages.is_empty() && self.supports_languages(languages))
+    }
+
     /// Live transcription runs Parakeet EOU-120M, whose vocabulary is English
     /// only. Files recorded with it are transcribed by Parakeet TDT v3, which
     /// `supports_language` describes.

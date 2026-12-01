@@ -13,7 +13,14 @@ const mocks = vi.hoisted(() => ({
     isCloudModel: false,
   },
   batchSupported: true,
-  uploads: [] as { path: string; provider?: string; baseUrl?: string }[],
+  languages: [] as string[],
+  trusted: false,
+  uploads: [] as {
+    path: string;
+    provider?: string;
+    baseUrl?: string;
+  }[],
+  prepare: vi.fn(),
   account: "user-1",
   getSessionForRequest: vi.fn(),
   microphone: "",
@@ -54,9 +61,13 @@ vi.mock("~/stt/useRunBatch", () => ({
       options: {
         provider?: string;
         baseUrl?: string;
+        languages?: string[];
+        trustLanguages?: boolean;
         handlePersist: (words: { text: string; start_ms: number }[]) => void;
       },
     ) => {
+      mocks.languages = options.languages ?? [];
+      mocks.trusted = !!options.trustLanguages;
       mocks.uploads.push({
         path,
         provider: options.provider,
@@ -80,6 +91,7 @@ vi.mock("~/ai/hooks/useLLMConnection", () => ({
     mocks.llmOverride = override;
     return null;
   },
+  useLLMConnection: () => ({ conn: null }),
 }));
 vi.mock("~/ai/dictation-refine", () => ({
   refineDictation: (args: unknown) => mocks.refine(args),
@@ -123,6 +135,11 @@ vi.mock("~/shared/config", () => ({
       ]),
     ),
 }));
+vi.mock("@anlg/plugin-local-stt", () => ({
+  commands: {
+    prepareModel: (...args: unknown[]) => mocks.prepare(...args),
+  },
+}));
 vi.mock("@anlg/plugin-dictation", () => ({
   commands: {
     rankDictationTerms: async () => [],
@@ -134,7 +151,11 @@ vi.mock("@anlg/plugin-dictation", () => ({
   },
 }));
 
-import { useDictationPlanner } from "./planner";
+import {
+  DICTATION_MODEL_HOLD_SECONDS,
+  describePolisher,
+  useDictationPlanner,
+} from "./planner";
 
 const LOCAL = {
   provider: "anarlog",
@@ -143,11 +164,33 @@ const LOCAL = {
   apiKey: "",
 };
 
+describe("describePolisher", () => {
+  it("names who polishes and whether the text leaves this Mac", () => {
+    expect(describePolisher("deepseek", "https://api.deepseek.com")).toEqual({
+      label: "DeepSeek",
+      cloud: true,
+    });
+    expect(describePolisher("ollama", "http://127.0.0.1:11434/v1")).toEqual({
+      label: "Ollama",
+      cloud: false,
+    });
+    expect(describePolisher("apple_foundation", "")).toEqual({
+      label: "Apple Intelligence",
+      cloud: false,
+    });
+    expect(describePolisher(undefined, undefined)).toBeNull();
+  });
+});
+
 describe("dictation planner", () => {
   beforeEach(() => {
     mocks.stt = { conn: LOCAL, isLocalModel: true, isCloudModel: false };
     mocks.batchSupported = true;
     mocks.uploads = [];
+    mocks.languages = [];
+    mocks.trusted = false;
+    mocks.prepare.mockReset();
+    mocks.prepare.mockResolvedValue({ status: "ok", data: true });
     mocks.account = "user-1";
     mocks.getSessionForRequest.mockReset();
     mocks.getSessionForRequest.mockResolvedValue(null);
@@ -241,6 +284,87 @@ describe("dictation planner", () => {
     await expect(
       refine({ bundleId: "com.apple.mail", appName: null }),
     ).resolves.toBe("formal");
+  });
+
+  it("loads the on-device model as a dictation is planned, once per press, and keeps it", async () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = renderHook(() => useDictationPlanner("dictation-1"));
+      result.current.warm();
+      await result.current.plan({ accountId: "user-1", context: null });
+      expect(mocks.prepare).toHaveBeenCalledTimes(1);
+      expect(mocks.prepare).toHaveBeenCalledWith(
+        "soniqo-parakeet-batch",
+        DICTATION_MODEL_HOLD_SECONDS,
+        false,
+      );
+
+      vi.advanceTimersByTime(6_000);
+      result.current.warm();
+      expect(mocks.prepare).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("never loads a model for cloud transcription", async () => {
+    mocks.stt = {
+      conn: {
+        provider: "deepgram",
+        model: "nova-3",
+        baseUrl: "https://api.deepgram.com",
+        apiKey: "key",
+      },
+      isLocalModel: false,
+      isCloudModel: false,
+    };
+    const { result } = renderHook(() => useDictationPlanner("dictation-1"));
+    result.current.warm();
+    await result.current.plan({ accountId: "user-1", context: null });
+    expect(mocks.prepare).not.toHaveBeenCalled();
+  });
+
+  it("transcribes only the chosen language, the main one until another is picked, and never checks it", async () => {
+    const transcribe = async () => {
+      const { result } = renderHook(() => useDictationPlanner("dictation-1"));
+      const plan = await result.current.plan({
+        accountId: "user-1",
+        context: null,
+      });
+      await plan.transcribe("/tmp/a.wav", new AbortController().signal);
+      return {
+        languages: mocks.languages,
+        trusted: mocks.trusted,
+        languageCheck: mocks.prepare.mock.lastCall![2],
+      };
+    };
+
+    mocks.config = { ai_language: "en-IE", dictation_language: "" };
+    await expect(transcribe()).resolves.toEqual({
+      languages: ["en-IE"],
+      trusted: true,
+      languageCheck: false,
+    });
+    mocks.config = { ai_language: "en-IE", dictation_language: "pt" };
+    await expect(transcribe()).resolves.toMatchObject({
+      languages: ["pt"],
+      trusted: true,
+    });
+  });
+
+  it("names the chosen language when the local model can't transcribe it", async () => {
+    mocks.config = { ai_language: "en", dictation_language: "zh" };
+    const { result } = renderHook(() => useDictationPlanner("dictation-1"));
+    const plan = await result.current.plan({
+      accountId: "user-1",
+      context: null,
+    });
+    mocks.batchSupported = false;
+
+    await expect(
+      plan.transcribe("/tmp/a.wav", new AbortController().signal),
+    ).rejects.toThrow(/can't transcribe Chinese\. Choose another language/u);
+    expect(mocks.uploads).toEqual([]);
   });
 
   it("transcribes a local recording on the selected local model", async () => {

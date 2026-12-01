@@ -305,6 +305,7 @@ pub(in crate::batch) async fn run_soniqo_batch(
             .map(anlg_language::Language::bcp47_code);
         let language_hint = soniqo_language_hint(language.as_deref());
         let num_speakers = listen_params.num_speakers;
+        let check_language = model.needs_language_check(params.trust_languages, &params.languages);
         let language_label = language.as_deref().unwrap_or("auto").to_string();
         let language_hint_label = language_hint.as_deref().unwrap_or("auto").to_string();
         let started_at = Instant::now();
@@ -334,6 +335,7 @@ pub(in crate::batch) async fn run_soniqo_batch(
                 &file_path,
                 language_hint.as_deref(),
                 num_speakers,
+                check_language,
                 Some(&progress),
                 &async_runtime,
             )
@@ -391,6 +393,7 @@ fn transcribe_soniqo_file(
     file_path: &str,
     language: Option<&str>,
     num_speakers: Option<u32>,
+    check_language: bool,
     progress: Option<&SoniqoProgressReporter>,
     async_runtime: &tokio::runtime::Handle,
 ) -> std::result::Result<SoniqoFileTranscription, String> {
@@ -496,7 +499,16 @@ fn transcribe_soniqo_file(
         None
     };
 
-    let routing = route_soniqo_recording(model, &channel_files, progress)?;
+    let routing = if check_language {
+        route_soniqo_recording(model, &channel_files, progress)?
+    } else {
+        tracing::info!(
+            anarlog.stt.provider.name = "soniqo",
+            anarlog.stt.model = %model,
+            "soniqo_language_check_skipped"
+        );
+        SoniqoRouting::unrouted(model)
+    };
     let transcription_model = routing.model;
     // Mirna's language setting is usually the app's language, not the
     // meeting's. Qwen3-ASR detects each sentence's language itself (and handles

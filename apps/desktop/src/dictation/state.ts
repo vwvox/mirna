@@ -1,6 +1,15 @@
 import { create } from "zustand";
 
-import type { EnginePhase } from "./engine";
+import type { DictationPlan, EnginePhase } from "./engine";
+
+/** Shown in place of the pill after a dictation ends badly, or with a note worth knowing. */
+export type DictationNotice = {
+  id: number;
+  title: string;
+  body: string | null;
+  /** The last dictation's words can be copied from it. */
+  copy: boolean;
+};
 
 export const useDictationStatus = create<{
   capturingShortcut: boolean;
@@ -17,6 +26,13 @@ export const useDictationStatus = create<{
   partial: string;
   previewEnabled: boolean;
   previewUnavailable: boolean;
+  latched: boolean;
+  polishing: boolean;
+  cloudSpeech: boolean;
+  polish: DictationPlan["polish"];
+  /** When this dictation started listening, for the hands-free clock. */
+  startedAt: number;
+  notice: DictationNotice | null;
   expanded: boolean;
   cancel: (() => void) | null;
   finish: (() => void) | null;
@@ -36,6 +52,12 @@ export const useDictationStatus = create<{
   partial: "",
   previewEnabled: false,
   previewUnavailable: false,
+  latched: false,
+  polishing: false,
+  cloudSpeech: false,
+  polish: null,
+  startedAt: 0,
+  notice: null,
   expanded: false,
   cancel: null,
   finish: null,

@@ -405,6 +405,12 @@ private struct LanguageIDPayload: Codable {
   var error: String?
 }
 
+private struct PreparePayload: Codable {
+  var wasLoaded: Bool
+  var elapsedMs: Int
+  var error: String?
+}
+
 private struct StatusPayload: Codable {
   var running: Bool
   var sessionToken: String?
@@ -538,6 +544,9 @@ private actor SoniqoBridge {
   private var modelTasks: [SpeechModelKind: ModelLoad] = [:]
   private var modelEvictionTasks: [SpeechModelKind: Task<Void, Never>] = [:]
   private var modelEvictionGenerations: [SpeechModelKind: UInt64] = [:]
+  /// How long a model stays loaded after its last use, when longer than the default.
+  private var modelHoldNanoseconds: [SpeechModelKind: UInt64] = [:]
+  private var memoryPressureSource: DispatchSourceMemoryPressure?
   private var resettingModels: Set<SpeechModelKind> = []
   private var modelResetWaiters: [SpeechModelKind: [CheckedContinuation<Void, Never>]] = [:]
   private var nextModelLoadGeneration: UInt64 = 0
@@ -867,6 +876,74 @@ private actor SoniqoBridge {
   }
 
   private var languageIdentifier: SpeechLanguageIdentifier?
+
+  /// Loads a downloaded model now and keeps it at least `holdSeconds` after each use, so a
+  /// dictation that is about to finish doesn't wait for it. Never downloads anything.
+  func prepareModelJSON(modelId: String, holdSeconds: String) async -> String {
+    let started = DispatchTime.now().uptimeNanoseconds
+    let elapsedMs = { Int((DispatchTime.now().uptimeNanoseconds - started) / 1_000_000) }
+    guard let kind = SpeechModelKind.resolve(modelId) else {
+      return encodeJSON(
+        PreparePayload(
+          wasLoaded: false, elapsedMs: 0, error: "Unsupported Soniqo model: \(modelId)"))
+    }
+    guard kind.filesReady(), !resettingModels.contains(kind) else {
+      return encodeJSON(
+        PreparePayload(wasLoaded: false, elapsedMs: 0, error: "\(kind.label) is not downloaded."))
+    }
+    let hold = min(max(Double(holdSeconds) ?? 0, 0), 4 * 60 * 60)
+    modelHoldNanoseconds[kind] = hold > 0 ? UInt64(hold * 1_000_000_000) : nil
+    if hold > 0 { watchMemoryPressure() }
+    let wasLoaded = loadedModels[kind] != nil
+    do {
+      _ = try await ensureModelLoaded(kind)
+      markModelIdle(kind)
+      return encodeJSON(PreparePayload(wasLoaded: wasLoaded, elapsedMs: elapsedMs(), error: nil))
+    } catch {
+      return encodeJSON(
+        PreparePayload(
+          wasLoaded: wasLoaded, elapsedMs: elapsedMs(), error: error.localizedDescription))
+    }
+  }
+
+  /// A held model gives its memory back as soon as the Mac runs short; the next use loads it.
+  private func watchMemoryPressure() {
+    guard memoryPressureSource == nil else { return }
+    let source = DispatchSource.makeMemoryPressureSource(
+      eventMask: [.warning, .critical], queue: .global(qos: .utility))
+    source.setEventHandler {
+      Task { await SoniqoBridge.shared.releaseHeldModels() }
+    }
+    source.resume()
+    memoryPressureSource = source
+  }
+
+  private func releaseHeldModels() {
+    let held = Array(modelHoldNanoseconds.keys)
+    modelHoldNanoseconds.removeAll()
+    for kind in held where kind != activeStreamingModel && modelTasks[kind] == nil {
+      cancelModelEviction(for: kind)
+      loadedModels[kind] = nil
+    }
+  }
+
+  /// Loads the language identifier now, so the first language check doesn't pay for it.
+  func prepareLanguageIdentifierJSON() async -> String {
+    let started = DispatchTime.now().uptimeNanoseconds
+    let wasLoaded = languageIdentifier != nil
+    do {
+      if languageIdentifier == nil {
+        languageIdentifier = try await SpeechLanguageIdentifier.fromPretrained(engine: .mlx)
+      }
+      return encodeJSON(
+        PreparePayload(
+          wasLoaded: wasLoaded,
+          elapsedMs: Int((DispatchTime.now().uptimeNanoseconds - started) / 1_000_000), error: nil))
+    } catch {
+      return encodeJSON(
+        PreparePayload(wasLoaded: wasLoaded, elapsedMs: 0, error: error.localizedDescription))
+    }
+  }
 
   /// Ranks the spoken language of 16 kHz mono samples, as {"predictions":[{code,probability}],...}.
   func identifyLanguageJSON(samplesData: Data) async -> String {
@@ -1244,10 +1321,12 @@ private actor SoniqoBridge {
     cancelModelEviction(for: kind)
     nextModelEvictionGeneration &+= 1
     let generation = nextModelEvictionGeneration
+    let delay = max(
+      SoniqoBridge.modelIdleEvictionDelayNanoseconds, modelHoldNanoseconds[kind] ?? 0)
     modelEvictionGenerations[kind] = generation
     modelEvictionTasks[kind] = Task.detached(priority: .utility) {
       do {
-        try await Task.sleep(nanoseconds: SoniqoBridge.modelIdleEvictionDelayNanoseconds)
+        try await Task.sleep(nanoseconds: delay)
       } catch {
         return
       }
@@ -1382,6 +1461,23 @@ public func _soniqo_diarize_audio(
         samplesData: Data(samples.toArray()),
         exactSpeakers: exactSpeakers.toString()
       )
+    })
+}
+
+@_cdecl("_soniqo_prepare_model")
+public func _soniqo_prepare_model(modelId: SRString, holdSeconds: SRString) -> SRString {
+  SRString(
+    waitForValue {
+      await SoniqoBridge.shared.prepareModelJSON(
+        modelId: modelId.toString(), holdSeconds: holdSeconds.toString())
+    })
+}
+
+@_cdecl("_soniqo_prepare_language_identifier")
+public func _soniqo_prepare_language_identifier() -> SRString {
+  SRString(
+    waitForValue {
+      await SoniqoBridge.shared.prepareLanguageIdentifierJSON()
     })
 }
 

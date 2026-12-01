@@ -16,6 +16,7 @@ fn make_specta_builder<R: tauri::Runtime>() -> tauri_specta::Builder<R> {
         .commands(tauri_specta::collect_commands![
             commands::capture_target,
             commands::play_dictation_sound,
+            commands::copy_dictation_text,
             commands::dictation_target_app,
             commands::begin_dictation::<tauri::Wry>,
             commands::attach_dictation_stream::<tauri::Wry>,
@@ -49,16 +50,20 @@ pub fn init() -> tauri::plugin::TauriPlugin<tauri::Wry> {
     tauri::plugin::Builder::new(PLUGIN_NAME)
         .invoke_handler(specta_builder.invoke_handler())
         .setup(move |app, _api| {
-            let recovery = app
-                .path()
-                .app_data_dir()
-                .ok()
+            let data = app.path().app_data_dir().ok();
+            let recovery = data
+                .as_ref()
                 .map(|directory| directory.join("dictation-recovery"));
-            app.manage(engine::Engine::new(
+            let engine = engine::Engine::new(
                 recovery,
                 insertion::output_ducker(),
                 engine::Limits::default(),
-            ));
+            );
+            #[cfg(debug_assertions)]
+            let engine = engine.with_debug_input(
+                data.map(|directory| directory.join(engine::debug_input::FILE_NAME)),
+            );
+            app.manage(engine);
             let app = app.clone();
             tauri::async_runtime::spawn_blocking(move || {
                 if let Ok(store) = app.state::<engine::Engine>().recovery() {

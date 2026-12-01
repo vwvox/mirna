@@ -345,6 +345,14 @@ pub fn window_text(_target: &str, _max_chars: usize) -> Option<String> {
 
 pub fn play_sound(_sound: super::DictationSound) {}
 
+pub fn copy_text(_text: &str) -> bool {
+    false
+}
+
+pub fn pastes_only(_target: &str) -> bool {
+    false
+}
+
 pub fn release(_target: &str) {}
 
 // No output volume control is wired up on Linux.

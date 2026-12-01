@@ -15,4 +15,5 @@ permissions = [
     "allow-list-supported-languages",
     "allow-inspect-custom-model-path",
     "allow-start-server-for-path",
+    "allow-prepare-model",
 ]

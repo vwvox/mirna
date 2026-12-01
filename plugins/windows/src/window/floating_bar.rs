@@ -39,7 +39,7 @@ pub struct FloatingTranscriptBubble {
     pub overlaps_next: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct FloatingDictationState {
     pub session_id: String,
@@ -49,6 +49,42 @@ pub struct FloatingDictationState {
     pub partial: String,
     pub preview_enabled: bool,
     pub preview_unavailable: bool,
+    /// Hands-free: listening goes on after the shortcut is let go.
+    #[serde(default)]
+    pub latched: bool,
+    /// The words are with the cleanup model.
+    #[serde(default)]
+    pub polishing: bool,
+    /// Audio goes to a cloud speech provider while listening.
+    #[serde(default)]
+    pub cloud_speech: bool,
+    /// When listening started, in ms since the epoch, for the hands-free clock.
+    #[serde(default)]
+    pub started_at_ms: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub polisher: Option<FloatingDictationPolisher>,
+    /// A problem or note shown in place of the pill once the dictation has ended.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notice: Option<FloatingDictationNotice>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct FloatingDictationPolisher {
+    pub label: String,
+    /// The text leaves this Mac to be polished.
+    pub cloud: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct FloatingDictationNotice {
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body: Option<String>,
+    /// The last dictation's words can be copied from the notice.
+    #[serde(default)]
+    pub copy: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -857,6 +893,7 @@ mod tests {
             partial: String::new(),
             preview_enabled: true,
             preview_unavailable: false,
+            ..Default::default()
         });
         assert!(!layout::shows_pause(&state));
     }

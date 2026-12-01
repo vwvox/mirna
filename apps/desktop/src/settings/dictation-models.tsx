@@ -11,6 +11,8 @@ import {
   SelectValue,
 } from "@anlg/ui/components/ui/select";
 
+import { DictationLanguage } from "./dictation-language";
+
 import { useConfiguredMapping as useLlmProviders } from "~/settings/ai/llm/select";
 import { PROVIDERS as LLM_PROVIDERS } from "~/settings/ai/llm/shared";
 import { ModelCombobox } from "~/settings/ai/shared/model-combobox";
@@ -75,6 +77,7 @@ export function DictationModelSettings() {
   return (
     <div className="flex flex-col gap-6">
       <DictationSpeechModel />
+      <DictationLanguage />
       <DictationCleanupModel />
     </div>
   );

@@ -354,14 +354,8 @@ export function isSameFloatingRouteState(
     (left?.transcriptNotice ?? null) === (right?.transcriptNotice ?? null) &&
     (left?.marksEnabled ?? false) === (right?.marksEnabled ?? false) &&
     (left?.paused ?? false) === (right?.paused ?? false) &&
-    left?.dictation?.sessionId === right?.dictation?.sessionId &&
-    left?.dictation?.phase === right?.dictation?.phase &&
-    left?.dictation?.microphone === right?.dictation?.microphone &&
-    left?.dictation?.text === right?.dictation?.text &&
-    left?.dictation?.partial === right?.dictation?.partial &&
-    left?.dictation?.previewEnabled === right?.dictation?.previewEnabled &&
-    left?.dictation?.previewUnavailable ===
-      right?.dictation?.previewUnavailable &&
+    JSON.stringify(left?.dictation ?? null) ===
+      JSON.stringify(right?.dictation ?? null) &&
     isSameFloatingTranscriptBubbles(
       left?.transcriptBubbles,
       right?.transcriptBubbles,

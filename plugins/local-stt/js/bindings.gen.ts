@@ -182,6 +182,30 @@ export const commands = {
       else return { status: "error", error: e as any };
     }
   },
+  /**
+   * Loads a downloaded on-device model ahead of use and keeps it loaded `hold_seconds` after each
+   * use; with `language_check`, also the language identifier. Never downloads anything. True when
+   * the model is loaded now; false for models that load per request or aren't downloaded.
+   */
+  async prepareModel(
+    model: LocalModel,
+    holdSeconds: number,
+    languageCheck: boolean,
+  ): Promise<Result<boolean, string>> {
+    try {
+      return {
+        status: "ok",
+        data: await TAURI_INVOKE("plugin:local-stt|prepare_model", {
+          model,
+          holdSeconds,
+          languageCheck,
+        }),
+      };
+    } catch (e) {
+      if (e instanceof Error) throw e;
+      else return { status: "error", error: e as any };
+    }
+  },
 };
 
 /** user-defined events **/

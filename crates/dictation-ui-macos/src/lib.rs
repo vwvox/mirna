@@ -17,6 +17,7 @@ swift!(fn _dictation_target_release(target: &SRString) -> Bool);
 swift!(fn _dictation_output_level() -> SRString);
 swift!(fn _dictation_set_output_level(device: &SRString, volume: Float) -> Bool);
 swift!(fn _dictation_play_sound(kind: Int));
+swift!(fn _dictation_copy_text(text: &SRString) -> Bool);
 
 pub fn capture_target() -> Result<String, String> {
     let value = unsafe { _capture_dictation_target() }.to_string();
@@ -46,6 +47,9 @@ pub struct TargetFacts {
     pub app_name: Option<String>,
     pub title: Option<String>,
     pub secure: bool,
+    /// The app is built on Electron, whose fields ignore direct accessibility writes.
+    #[serde(default)]
+    pub electron: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -143,6 +147,11 @@ pub enum Sound {
 }
 
 /// Plays `sound` without waiting for it; a cue still playing is cut off.
+/// Copies text the person asked to copy, on this Mac only and hidden from clipboard managers.
+pub fn copy_text(text: &str) -> bool {
+    unsafe { _dictation_copy_text(&sr(text)) }
+}
+
 pub fn play_sound(sound: Sound) {
     let kind = match sound {
         Sound::Start => 0,

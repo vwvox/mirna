@@ -71,6 +71,23 @@ pub async fn is_model_downloading<R: tauri::Runtime>(
         .map_err(|e| e.to_string())
 }
 
+/// Loads a downloaded on-device model ahead of use and keeps it loaded `hold_seconds` after each
+/// use; with `language_check`, also the language identifier. Never downloads anything. True when
+/// the model is loaded now; false for models that load per request or aren't downloaded.
+#[tauri::command]
+#[specta::specta]
+pub async fn prepare_model<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    model: LocalModel,
+    hold_seconds: u32,
+    language_check: bool,
+) -> Result<bool, String> {
+    app.local_stt()
+        .prepare_model(&model, hold_seconds, language_check)
+        .await
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn download_model<R: tauri::Runtime>(

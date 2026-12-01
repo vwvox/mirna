@@ -277,4 +277,8 @@ pub enum DictationPanelAction {
     Finish,
     Cancel,
     TogglePreview,
+    /// Closes the notice shown after a dictation.
+    Dismiss,
+    /// Copies the last dictation's words, on this Mac only.
+    Copy,
 }

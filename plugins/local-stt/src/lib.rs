@@ -55,6 +55,7 @@ fn make_specta_builder<R: tauri::Runtime>() -> tauri_specta::Builder<R> {
             commands::list_supported_models,
             commands::inspect_custom_model_path::<Wry>,
             commands::start_server_for_path::<Wry>,
+            commands::prepare_model::<Wry>,
         ])
         .events(tauri_specta::collect_events![
             types::DownloadProgressPayload,

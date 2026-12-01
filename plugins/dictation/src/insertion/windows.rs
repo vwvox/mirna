@@ -179,6 +179,14 @@ pub fn window_text(_target: &str, _max_chars: usize) -> Option<String> {
 
 pub fn play_sound(_sound: super::DictationSound) {}
 
+pub fn copy_text(_text: &str) -> bool {
+    false
+}
+
+pub fn pastes_only(_target: &str) -> bool {
+    false
+}
+
 pub fn release(_target: &str) {}
 
 /// The default render endpoint's master volume. Each call opens its own COM apartment, since the

@@ -141,6 +141,20 @@ pub enum InsertOutcome {
     Uncertain,
 }
 
+impl InsertOutcome {
+    /// A content-free name for the local timing log.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::Applied { verified: true, .. } => "applied",
+            Self::Applied {
+                verified: false, ..
+            } => "appliedUnverified",
+            Self::Unchanged { .. } => "unchanged",
+            Self::Uncertain => "uncertain",
+        }
+    }
+}
+
 pub async fn capture() -> Result<String, String> {
     platform::capture().await
 }
@@ -156,6 +170,12 @@ pub enum DictationSound {
 /// Plays `sound` without waiting for it; silent where the platform has no cues.
 pub fn play_sound(sound: DictationSound) {
     platform::play_sound(sound);
+}
+
+/// Copies a dictation's words the person asked for, kept to this device where the platform
+/// allows it. False when nothing was copied.
+pub fn copy_text(text: &str) -> bool {
+    platform::copy_text(text)
 }
 
 /// The app that owns a captured field. Read locally to pick a writing style; it never leaves
@@ -184,6 +204,17 @@ pub async fn read_context(
     blocking(move || Ok(context(&target, &request))).await
 }
 
+/// Whether the field is read to fit the dictation, which also decides how it is written: a read
+/// field gets a direct write checked against a read-back. An app that only takes a paste (its
+/// field reads back unchanged after a write it ignored) goes in blind, as a paste the app reads.
+fn reads_for_fitting(
+    facts: Option<&WindowFacts>,
+    pastes_only: bool,
+    exclusions: Option<&ContextExclusions>,
+) -> bool {
+    !pastes_only && facts.is_some_and(|facts| may_read_for_fitting(facts, exclusions))
+}
+
 /// `deliverable`: the dictation's account while it can still deliver its final text; asked
 /// before every step of the write.
 pub async fn insert_dictation(
@@ -195,8 +226,11 @@ pub async fn insert_dictation(
     blocking(move || {
         Ok(TARGETS.insert(&target, &request, &deliverable, || {
             let field = platform::field(&target).ok_or(InsertMiss::FocusMoved)?;
-            let fitting = platform::facts(&target)
-                .is_some_and(|facts| may_read_for_fitting(&facts, request.exclusions.as_ref()));
+            let fitting = reads_for_fitting(
+                platform::facts(&target).as_ref(),
+                platform::pastes_only(&target),
+                request.exclusions.as_ref(),
+            );
             Ok((field, fitting))
         }))
     })
@@ -552,6 +586,25 @@ mod tests {
     };
 
     use super::{edit::tests::Fake, *};
+
+    #[test]
+    fn an_app_that_only_takes_a_paste_is_never_written_to_directly() {
+        let facts = WindowFacts {
+            bundle_id: Some("com.microsoft.VSCode".into()),
+            app_name: Some("Code".into()),
+            title: Some("notes.txt".into()),
+            secure_field: Some(false),
+            private_window: Some(false),
+            browser_host: None,
+        };
+        let none = ContextExclusions {
+            apps: vec![],
+            websites: vec![],
+        };
+        assert!(reads_for_fitting(Some(&facts), false, Some(&none)));
+        assert!(!reads_for_fitting(Some(&facts), true, Some(&none)));
+        assert!(!reads_for_fitting(None, false, Some(&none)));
+    }
 
     const ACCOUNT: &str = "account-a";
 

@@ -17001,6 +17001,7 @@ dependencies = [
  "tokio",
  "tokio-tungstenite 0.29.0",
  "tokio-util",
+ "tracing",
  "url",
  "windows 0.62.2",
  "zbus",

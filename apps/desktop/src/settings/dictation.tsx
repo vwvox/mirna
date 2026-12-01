@@ -1,15 +1,16 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { platform } from "@tauri-apps/plugin-os";
 import { useShallow } from "zustand/react/shallow";
 
+import { commands as dictation } from "@anlg/plugin-dictation";
 import { commands as transcription } from "@anlg/plugin-transcription";
 import { Button } from "@anlg/ui/components/ui/button";
 import { Textarea } from "@anlg/ui/components/ui/textarea";
 
 import { DictationEngineSettings } from "./dictation-engine";
 import { DictationModelSettings } from "./dictation-models";
+import { DictationWhereWordsGo } from "./dictation-privacy";
 import { DictationShortcut } from "./dictation-shortcut";
 
 import { useBillingAccess } from "~/auth/billing-context";
@@ -57,8 +58,12 @@ export function SettingsDictation() {
     })),
   );
   const openNew = useTabs((state) => state.openNew);
+  // On this Mac only: never offered to other devices through Universal Clipboard.
   const copy = useMutation({
-    mutationFn: (transcript: string) => writeText(transcript),
+    mutationFn: async (transcript: string) => {
+      const result = await dictation.copyDictationText(transcript);
+      if (result.status === "error") throw new Error(result.error);
+    },
   });
 
   return (
@@ -68,10 +73,11 @@ export function SettingsDictation() {
         <div className="flex flex-col gap-6">
           <p className="text-muted-foreground text-sm">
             <Trans>
-              Speak into the focused text field in your apps. Your transcript
-              appears when you finish.
+              Hold your shortcut and speak into the focused text field in any
+              app. Your words are typed when you let go.
             </Trans>
           </p>
+          <DictationWhereWordsGo />
           <SettingSwitchRow
             title={<Trans>Enable dictation</Trans>}
             description={
@@ -94,12 +100,13 @@ export function SettingsDictation() {
           />
           <DictationModelSettings />
           <SettingSwitchRow
-            title={<Trans>Live transcript preview</Trans>}
+            title={<Trans>Show live words</Trans>}
             description={
               <Trans>
-                Show words in the floating panel as you speak. Uses a live
-                connection to your selected transcription provider when
-                supported. Text is inserted when you finish.
+                Show words above the pill as you speak, when your speech
+                provider streams them. With speech on this Mac, the words are
+                typed when you let go. The final text is always transcribed in
+                full.
               </Trans>
             }
             checked={livePreview}
@@ -143,7 +150,9 @@ export function SettingsDictation() {
             ) : (
               <Trans>
                 Press Escape to cancel. Dictation stops after five minutes and
-                pauses while Mirna records a meeting.
+                pauses while Mirna records a meeting. If pressing fn opens the
+                emoji picker or Apple Dictation, set "Press 🌐 key to" to "Do
+                Nothing" in System Settings › Keyboard.
               </Trans>
             )}
           </p>

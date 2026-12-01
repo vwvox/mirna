@@ -1,6 +1,7 @@
 const COMMANDS: &[&str] = &[
     "capture_target",
     "play_dictation_sound",
+    "copy_dictation_text",
     "dictation_target_app",
     "begin_dictation",
     "attach_dictation_stream",

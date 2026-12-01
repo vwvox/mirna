@@ -130,6 +130,31 @@ function request(text: string, selection: string | null = null): RefineRequest {
 }
 
 describe("refineDictation", () => {
+  test("asks DeepSeek to answer without thinking first, and leaves other providers alone", async () => {
+    const calls: unknown[] = [];
+    const model = (provider: string) =>
+      new MockLanguageModelV3({
+        provider,
+        doGenerate: async (options) => {
+          calls.push(options.providerOptions);
+          return answer("Cleaned.");
+        },
+      });
+    core.deadlineMs = 1_000;
+
+    await refineDictation({
+      model: model("deepseek.chat"),
+      request: request("um cleaned"),
+    });
+    await refineDictation({
+      model: model("ollama.chat"),
+      request: request("um cleaned"),
+    });
+
+    expect(calls[0]).toEqual({ deepseek: { thinking: { type: "disabled" } } });
+    expect(calls[1]).toBeUndefined();
+  });
+
   beforeEach(() => {
     core.reachable = true;
     core.deadlineMs = 50;

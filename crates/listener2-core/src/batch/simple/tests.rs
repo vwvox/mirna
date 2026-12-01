@@ -389,6 +389,7 @@ async fn oversized_audio_is_uploaded_one_segment_at_a_time() {
         min_speakers: None,
         max_speakers: None,
         known_speakers: vec![],
+        trust_languages: false,
     };
 
     let output = run_direct_batch::<RecordingAdapter>(
@@ -476,6 +477,7 @@ async fn direct_provider_timeout_cancels_non_responding_request() {
         min_speakers: None,
         max_speakers: None,
         known_speakers: vec![],
+        trust_languages: false,
     };
     let request = tokio::spawn(run_direct_batch_with_timeout::<HangingHttpAdapter>(
         "hanging-http",
@@ -533,6 +535,7 @@ async fn rate_limited_direct_request_is_retried_until_it_succeeds() {
         min_speakers: None,
         max_speakers: None,
         known_speakers: vec![],
+        trust_languages: false,
     };
 
     let started = tokio::time::Instant::now();
@@ -1083,4 +1086,21 @@ fn qwen3_detects_the_language_instead_of_taking_the_app_language() {
     assert!(soniqo_detects_language(SoniqoModel::Qwen3Large));
     assert!(!soniqo_detects_language(SoniqoModel::ParakeetBatch));
     assert!(!soniqo_detects_language(SoniqoModel::Omnilingual));
+}
+
+#[test]
+fn dictation_in_listed_european_languages_skips_the_language_check() {
+    use anlg_transcribe_soniqo::SoniqoModel;
+    let languages = |codes: &[&str]| -> Vec<anlg_language::Language> {
+        codes.iter().map(|code| code.parse().unwrap()).collect()
+    };
+
+    let batch = SoniqoModel::ParakeetBatch;
+    assert!(!batch.needs_language_check(true, &languages(&["en", "pt"])));
+    // A meeting never trusts its languages: the app's language says nothing about a lesson.
+    assert!(batch.needs_language_check(false, &languages(&["en"])));
+    // Mandarin is outside Parakeet, so the recording may need Qwen3-ASR.
+    assert!(batch.needs_language_check(true, &languages(&["en", "zh"])));
+    // No list at all is not a promise about what was said.
+    assert!(batch.needs_language_check(true, &[]));
 }

@@ -114,6 +114,51 @@ impl<'a, R: Runtime, M: Manager<R>> LocalStt<'a, R, M> {
         state.lock().await.download_pollers.clone()
     }
 
+    pub async fn prepare_model(
+        &self,
+        model: &LocalModel,
+        hold_seconds: u32,
+        language_check: bool,
+    ) -> Result<bool, crate::Error> {
+        let LocalModel::Soniqo(model) = model else {
+            return Ok(false);
+        };
+        let model = model.batch_model();
+        if soniqo_download_state(model).await?.status != "ready" {
+            return Ok(false);
+        }
+        let prepared = run_soniqo_blocking(
+            move || anlg_transcribe_soniqo::prepare_model(model, u64::from(hold_seconds)),
+            crate::Error::ServerStartFailed,
+        )
+        .await?;
+        tracing::info!(
+            anarlog.stt.model = model.as_str(),
+            was_loaded = prepared.was_loaded,
+            elapsed_ms = prepared.elapsed_ms,
+            hold_seconds,
+            "soniqo_model_prepared"
+        );
+        if language_check {
+            match run_soniqo_blocking(
+                anlg_transcribe_soniqo::prepare_language_identifier,
+                crate::Error::ServerStartFailed,
+            )
+            .await
+            {
+                Ok(prepared) => tracing::info!(
+                    was_loaded = prepared.was_loaded,
+                    elapsed_ms = prepared.elapsed_ms,
+                    "soniqo_language_identifier_prepared"
+                ),
+                Err(error) => {
+                    tracing::warn!(error = %error, "soniqo_language_identifier_prepare_failed")
+                }
+            }
+        }
+        Ok(true)
+    }
+
     pub async fn is_model_downloaded(&self, model: &LocalModel) -> Result<bool, crate::Error> {
         Self::ensure_stt_model(model)?;
 

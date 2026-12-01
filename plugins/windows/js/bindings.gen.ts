@@ -246,7 +246,15 @@ export type AppWindow = { type: "main" } | { type: "composer" } | { type: "note"
 export type ChangelogState = { previous: string | null; current: string }
 export type ContactsSelection = { type: "person"; id: string } | { type: "organization"; id: string }
 export type ContactsState = { selected: ContactsSelection | null }
-export type DictationPanelAction = "finish" | "cancel" | "togglePreview"
+export type DictationPanelAction = "finish" | "cancel" | "togglePreview" | 
+/**
+ * Closes the notice shown after a dictation.
+ */
+"dismiss" | 
+/**
+ * Copies the last dictation's words, on this Mac only.
+ */
+"copy"
 export type EditorView = { type: "raw" } | { type: "transcript" } | { type: "enhanced"; id: string } | { type: "attachments" } | { type: "shared"; id: string } | { type: "lesson" }
 export type ExtensionsState = { selectedExtension: string | null }
 export type FloatingBarColorScheme = "light" | "dark"
@@ -265,7 +273,37 @@ export type FloatingBarSettingsChange = { floatingBarOpacity: number | null; liv
 export type FloatingBarState = { dictation?: FloatingDictationState | null; amplitude: number; title: string; status: FloatingBarStatus; colorScheme: FloatingBarColorScheme; opacity: number; liveCaptionOpacity: number; liveCaptionWidth: number; liveCaptionLineCount: number; liveCaptionPosition: LiveCaptionPosition; liveCaptionMinimized: boolean; liveCaptionToggleVisible: boolean; transcriptBubbles?: FloatingTranscriptBubble[] | null; transcriptNotice?: string | null; layout?: FloatingBarOverlayLayout | null; sessionId?: string | null; marksEnabled?: boolean; paused?: boolean }
 export type FloatingBarStatus = "recording" | "reconnecting" | "error"
 export type FloatingBarStop = Record<string, never>
-export type FloatingDictationState = { sessionId: string; phase: string; microphone: string; text: string; partial: string; previewEnabled: boolean; previewUnavailable: boolean }
+export type FloatingDictationNotice = { title: string; body?: string | null; 
+/**
+ * The last dictation's words can be copied from the notice.
+ */
+copy?: boolean }
+export type FloatingDictationPolisher = { label: string; 
+/**
+ * The text leaves this Mac to be polished.
+ */
+cloud: boolean }
+export type FloatingDictationState = { sessionId: string; phase: string; microphone: string; text: string; partial: string; previewEnabled: boolean; previewUnavailable: boolean; 
+/**
+ * Hands-free: listening goes on after the shortcut is let go.
+ */
+latched?: boolean; 
+/**
+ * The words are with the cleanup model.
+ */
+polishing?: boolean; 
+/**
+ * Audio goes to a cloud speech provider while listening.
+ */
+cloudSpeech?: boolean; 
+/**
+ * When listening started, in ms since the epoch, for the hands-free clock.
+ */
+startedAtMs?: number; polisher?: FloatingDictationPolisher | null; 
+/**
+ * A problem or note shown in place of the pill once the dictation has ended.
+ */
+notice?: FloatingDictationNotice | null }
 export type FloatingTranscriptBubble = { id: string; speakerLabel: string; text: string; isSelf: boolean; isFinal: boolean; startMs: number; endMs: number; overlapsPrevious: boolean; overlapsNext: boolean }
 export type JsonValue = null | boolean | number | string | JsonValue[] | Partial<{ [key in string]: JsonValue }>
 export type LiveCaptionOverlayState = { state: LiveCaptionState }

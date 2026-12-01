@@ -40,6 +40,7 @@ import {
   showFloatingMeetingWindow,
 } from "./window-panel";
 
+import { copyLastDictation, dismissDictationNotice } from "~/dictation/notice";
 import { getDictationPanelState } from "~/dictation/panel";
 import { useDictationStatus } from "~/dictation/state";
 import { addLessonMark } from "~/lesson/marks";
@@ -336,6 +337,12 @@ function FloatingMeetingWindowSync({
       .listen(({ payload }) => {
         if (cancelled) return;
         const state = useDictationStatus.getState();
+        if (payload.action === "dismiss" || payload.action === "copy") {
+          if (payload.sessionId !== `notice:${state.notice?.id}`) return;
+          if (payload.action === "copy") void copyLastDictation();
+          else dismissDictationNotice();
+          return;
+        }
         if (state.phase === "idle" || state.owner !== payload.sessionId) return;
         if (payload.action === "cancel") state.cancel?.();
         else if (payload.action === "finish") state.finish?.();

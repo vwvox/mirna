@@ -5,7 +5,7 @@ use swift_rs::{Bool, SRData, SRString, swift};
 use crate::download_error::user_facing_download_error;
 use crate::{
     DiarizationSegment, Error, FileTranscript, LanguagePrediction, LivePartial, ModelDownloadState,
-    Result, SoniqoModel, TranscriptSource,
+    PreparedModel, Result, SoniqoModel, TranscriptSource,
 };
 
 swift!(fn _soniqo_model_cache_dir(model_id: &SRString) -> SRString);
@@ -24,6 +24,8 @@ swift!(fn _soniqo_diarize_audio(
     exact_speakers: &SRString
 ) -> SRString);
 swift!(fn _soniqo_identify_language(samples: &SRData) -> SRString);
+swift!(fn _soniqo_prepare_model(model_id: &SRString, hold_seconds: &SRString) -> SRString);
+swift!(fn _soniqo_prepare_language_identifier() -> SRString);
 swift!(fn _soniqo_live_start(model_id: &SRString) -> SRString);
 swift!(fn _soniqo_live_append(
     session_token: &SRString,
@@ -164,6 +166,38 @@ pub(crate) fn identify_language(samples: &[f32]) -> Result<Vec<LanguagePredictio
     }
 
     Ok(result.predictions)
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PreparePayload {
+    was_loaded: bool,
+    elapsed_ms: u64,
+    error: Option<String>,
+}
+
+impl PreparePayload {
+    fn into_result(self) -> Result<PreparedModel> {
+        match self.error {
+            Some(error) => Err(Error::Bridge(error)),
+            None => Ok(PreparedModel {
+                was_loaded: self.was_loaded,
+                elapsed_ms: self.elapsed_ms,
+            }),
+        }
+    }
+}
+
+pub(crate) fn prepare_model(model: SoniqoModel, hold_seconds: u64) -> Result<PreparedModel> {
+    let model_id = sr_string(model.as_str());
+    let hold = sr_string(&hold_seconds.to_string());
+    let payload = unsafe { _soniqo_prepare_model(&model_id, &hold) };
+    serde_json::from_str::<PreparePayload>(payload.as_str())?.into_result()
+}
+
+pub(crate) fn prepare_language_identifier() -> Result<PreparedModel> {
+    let payload = unsafe { _soniqo_prepare_language_identifier() };
+    serde_json::from_str::<PreparePayload>(payload.as_str())?.into_result()
 }
 
 pub(crate) fn diarize_samples(

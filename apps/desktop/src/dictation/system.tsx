@@ -18,12 +18,17 @@ import { useDictationAccount } from "./account";
 import {
   DictationEngine,
   DictationRetired,
-  NO_SPEECH_MESSAGE,
   type DictationView,
 } from "./engine";
 import { showDictationErrorNotification } from "./error-notification";
 import { nativeDictation } from "./native";
-import { waitForDictationPanel } from "./panel";
+import {
+  dismissDictationNotice,
+  noticeForError,
+  noticeForRawWords,
+  showDictationNotice,
+} from "./notice";
+import { PANEL_FAILED_MESSAGE, waitForDictationPanel } from "./panel";
 import { useDictationPlanner } from "./planner";
 import { serialDictation } from "./serial";
 import { useDictationStatus } from "./state";
@@ -33,6 +38,7 @@ import { useConfigValue } from "~/shared/config";
 
 // One read of the field this long after an insert tells what the person kept of it.
 const KEPT_READ_MS = 20_000;
+const WARM_AFTER_MOUNT_MS = 8_000;
 
 export const GESTURES = {
   holdMs: 250,
@@ -99,13 +105,17 @@ export function SystemDictation({
     let unlisten: (() => void) | undefined;
     let presentation: Promise<void> = Promise.resolve();
     let active = false;
+    let warmTimer: ReturnType<typeof setTimeout> | undefined;
     const onError = (message: string) => {
       if (disposed) return;
       useDictationStatus.setState({ error: message });
       toast.error(message);
-      // A press held a little too long says nothing; that isn't worth interrupting for.
-      if (message !== NO_SPEECH_MESSAGE)
+      // The pill says what went wrong where the person is looking; a press that heard nothing
+      // just ends. Only a pill that never opened needs a notification instead.
+      const notice = noticeForError(message);
+      if (message === PANEL_FAILED_MESSAGE)
         void showDictationErrorNotification(message);
+      else if (notice) showDictationNotice(notice);
     };
     const setActive = (next: boolean) => {
       if (next === active) return;
@@ -128,12 +138,15 @@ export function SystemDictation({
           text: "",
           partial: "",
           amplitude: 0,
+          latched: false,
+          polishing: false,
         });
         setActive(false);
         return;
       }
       const owner = `${id}:${view.operationId}`;
       const state = useDictationStatus.getState();
+      if (state.owner !== owner) dismissDictationNotice();
       useDictationStatus.setState({
         owner,
         phase: view.phase,
@@ -142,10 +155,15 @@ export function SystemDictation({
         partial: view.partial,
         previewEnabled: view.livePreview,
         previewUnavailable: view.previewUnavailable,
+        latched: view.latched,
+        polishing: view.polishing,
+        cloudSpeech: view.cloudSpeech,
+        polish: view.polish,
         ...(state.owner !== owner
           ? {
               error: null,
               microphone: planner.microphone() || "Default microphone",
+              startedAt: Date.now(),
             }
           : {}),
         // The plan, read after the press, says whether live words show: open the panel then.
@@ -162,6 +180,8 @@ export function SystemDictation({
       account: () => current.current.account,
       prepare: checkDictationReady,
       open: async (operationId, signal) => {
+        // Loads the speech model while the person talks, before anything else this press waits on.
+        planner.warm();
         const target = unwrap(await dictation.captureTarget());
         // Ends the field natively, also for a write into it still waiting there.
         const release = async () => {
@@ -290,7 +310,12 @@ export function SystemDictation({
       onTranscript: (lastTranscript) => {
         if (!disposed) useDictationStatus.setState({ lastTranscript });
       },
-      onMeasured: (metrics) =>
+      onMeasured: (metrics) => {
+        const raw = noticeForRawWords(
+          metrics.rawReason,
+          useDictationStatus.getState().polish?.label ?? null,
+        );
+        if (raw && metrics.delivery === "applied") showDictationNotice(raw);
         trackAnalyticsEvent("dictation_completed", {
           surface: "system",
           source: metrics.source,
@@ -300,7 +325,8 @@ export function SystemDictation({
           transcript_ms: metrics.transcriptMs,
           refine_ms: metrics.refineMs,
           insert_ms: metrics.insertMs,
-        }),
+        });
+      },
       onRecoveryKept: () =>
         useDictationStatus.setState((state) => ({
           recoveryVersion: state.recoveryVersion + 1,
@@ -355,6 +381,8 @@ export function SystemDictation({
         return;
       }
       armed = true;
+      // Ready before the first press; the app is still starting, so not at once.
+      warmTimer = setTimeout(() => planner.warm(), WARM_AFTER_MOUNT_MS);
       useDictationStatus.setState({
         ready: true,
         error: null,
@@ -368,6 +396,7 @@ export function SystemDictation({
     return () => {
       disposed = true;
       armed = false;
+      clearTimeout(warmTimer);
       unlisten?.();
       useDictationStatus.setState({
         ready: false,

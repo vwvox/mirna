@@ -9,6 +9,7 @@ import {
   type DeliveryOutcome,
   type DictationPlan,
   type DictationTarget,
+  type DictationView,
 } from "./engine";
 import { FakeNative } from "./test-utils";
 
@@ -29,6 +30,7 @@ function setup(overrides?: {
   restoreRaw?: DictationTarget["restoreRaw"];
   learn?: DictationTarget["learn"];
   sounds?: boolean;
+  polish?: DictationPlan["polish"];
 }) {
   const native = new FakeNative();
   const inserted: { text: string; edit: boolean }[] = [];
@@ -38,6 +40,7 @@ function setup(overrides?: {
   // Each operation's destination, released once nothing can use it any more.
   const targets: string[] = [];
   const released: string[] = [];
+  const views: DictationView[] = [];
   const state = { account: "account-1" as string | null };
   const plan: DictationPlan = {
     policy: { provider: "deepgram", model: "nova-3", localOnly: false },
@@ -46,6 +49,8 @@ function setup(overrides?: {
     ducking: false,
     sounds: overrides?.sounds ?? false,
     livePreview: false,
+    cloudSpeech: true,
+    polish: overrides?.polish ?? null,
     stream: overrides?.stream ?? (async () => STREAM),
     transcribe:
       overrides?.transcribe ??
@@ -81,7 +86,9 @@ function setup(overrides?: {
       targets.push(operationId);
       return { plan, target: target(operationId) };
     },
-    onView: () => {},
+    onView: (view) => {
+      if (view) views.push(view);
+    },
     onError: (message) => errors.push(message),
     onTranscript: (text) => transcripts.push(text),
   });
@@ -97,6 +104,7 @@ function setup(overrides?: {
     idle,
     targets,
     released,
+    views,
   };
 }
 
@@ -107,6 +115,44 @@ async function settle() {
 describe("dictation engine", () => {
   beforeEach(() => vi.useRealTimers());
   afterEach(() => vi.useRealTimers());
+
+  it("tells the pill when listening goes hands-free and when the words are being polished", async () => {
+    const { engine, views, idle } = setup({
+      polish: { label: "DeepSeek", cloud: true },
+      refine: async (text) => ({ type: "cleaned", text: `${text}.` }),
+    });
+    engine.prime();
+    engine.start(false);
+    await vi.waitFor(() =>
+      expect(views.some((view) => view.phase === "recording")).toBe(true),
+    );
+    expect(views[views.length - 1]).toMatchObject({
+      latched: false,
+      cloudSpeech: true,
+      polish: { label: "DeepSeek", cloud: true },
+    });
+    engine.latch();
+    expect(views[views.length - 1]?.latched).toBe(true);
+    engine.stop();
+    await idle();
+
+    const polishing = views.find((view) => view.polishing);
+    expect(polishing?.phase).toBe("transcribing");
+    expect(
+      views.some((view) => view.phase === "recording" && view.polishing),
+    ).toBe(false);
+  });
+
+  it("never shows polishing when cleanup calls no model", async () => {
+    const { engine, views, idle } = setup();
+    engine.start(true);
+    await vi.waitFor(() =>
+      expect(views.some((view) => view.phase === "recording")).toBe(true),
+    );
+    engine.stop();
+    await idle();
+    expect(views.some((view) => view.polishing)).toBe(false);
+  });
 
   it("keeps a short tap on the device and inserts nothing", async () => {
     const { native, engine, inserted, uploads, idle, targets, released } =

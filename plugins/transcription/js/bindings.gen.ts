@@ -1593,6 +1593,10 @@ export type TranscriptionParams = {
   min_speakers?: number | null;
   max_speakers?: number | null;
   resume_context?: string | null;
+  /**
+   * See `listener2::BatchParams::trust_languages`.
+   */
+  trust_languages?: boolean | null;
 };
 export type TranscriptionSession = {
   session_id: string;

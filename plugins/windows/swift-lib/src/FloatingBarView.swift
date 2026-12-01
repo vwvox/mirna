@@ -85,6 +85,16 @@ struct FloatingBarView: View {
   private var expandsUpward: Bool { model.placement?.expandsUpward ?? true }
 
   var body: some View {
+    if let dictation = model.dictation {
+      DictationPillView(dictation: dictation, amplitude: model.amplitude) { action in
+        dictationAction(action)
+      }
+    } else {
+      meetingBar
+    }
+  }
+
+  @ViewBuilder private var meetingBar: some View {
     let showsHoverHandle = isBarHovered && !model.isExpanded
     let width = containerSize.width - FloatingBarLayout.inset * 2
     let radius =
@@ -151,27 +161,24 @@ struct FloatingBarView: View {
         ZStack(alignment: .bottom) {
           ScrollView(.vertical, showsIndicators: false) {
             VStack(spacing: 8) {
-              if let dictation = model.dictation {
-                DictationTranscript(dictation: dictation, color: primaryContentColor)
-              } else {
-                ForEach(Array(model.transcriptBubbles.enumerated()), id: \.element.id) {
-                  index, bubble in
-                  TranscriptBubbleView(
-                    bubble: bubble,
-                    showsSpeakerLabel: showsSpeakerLabel(at: index),
-                    colorScheme: model.colorScheme
-                  )
-                  .id(bubble.id)
-                }
-                if let notice = model.transcriptNotice {
-                  Text(notice)
-                    .font(.system(size: 12))
-                    .foregroundStyle(primaryContentColor.opacity(0.55))
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-                    .id(transcriptNoticeId)
-                }
+              // Dictation shows its own pill; this panel is the meeting transcript only.
+              ForEach(Array(model.transcriptBubbles.enumerated()), id: \.element.id) {
+                index, bubble in
+                TranscriptBubbleView(
+                  bubble: bubble,
+                  showsSpeakerLabel: showsSpeakerLabel(at: index),
+                  colorScheme: model.colorScheme
+                )
+                .id(bubble.id)
+              }
+              if let notice = model.transcriptNotice {
+                Text(notice)
+                  .font(.system(size: 12))
+                  .foregroundStyle(primaryContentColor.opacity(0.55))
+                  .multilineTextAlignment(.center)
+                  .frame(maxWidth: .infinity)
+                  .padding(.vertical, 6)
+                  .id(transcriptNoticeId)
               }
               Color.clear
                 .frame(height: FloatingBarLayout.expandedPadding)

@@ -63,6 +63,8 @@ type RunOptions = {
   apiKey?: string;
   keywords?: string[];
   languages?: string[];
+  /** `languages` are the person's own list, so a recording in them skips the language check. */
+  trustLanguages?: boolean;
   numSpeakers?: number;
   minSpeakers?: number;
   maxSpeakers?: number;
@@ -552,6 +554,7 @@ export const useRunBatch = (sessionId: string) => {
             num_speakers: options?.numSpeakers ?? inferredNumSpeakers,
             min_speakers: options?.minSpeakers,
             max_speakers: options?.maxSpeakers,
+            ...(options?.trustLanguages ? { trust_languages: true } : {}),
             resume_context:
               !handlePersist &&
               !options?.recovery &&

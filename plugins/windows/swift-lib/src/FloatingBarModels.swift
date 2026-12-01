@@ -23,6 +23,17 @@ struct FloatingTranscriptBubblePayload: Codable, Identifiable, Equatable {
   let overlapsNext: Bool
 }
 
+struct FloatingDictationPolisherPayload: Codable, Equatable {
+  let label: String
+  let cloud: Bool
+}
+
+struct FloatingDictationNoticePayload: Codable, Equatable {
+  let title: String
+  var body: String? = nil
+  var copy: Bool? = nil
+}
+
 struct FloatingDictationPayload: Codable, Equatable {
   let sessionId: String
   let phase: String
@@ -31,6 +42,13 @@ struct FloatingDictationPayload: Codable, Equatable {
   let partial: String
   let previewEnabled: Bool
   let previewUnavailable: Bool
+  // Optional so an older payload still decodes; Rust always sends them.
+  var latched: Bool? = nil
+  var polishing: Bool? = nil
+  var cloudSpeech: Bool? = nil
+  var startedAtMs: Double? = nil
+  var polisher: FloatingDictationPolisherPayload? = nil
+  var notice: FloatingDictationNoticePayload? = nil
 }
 
 enum FloatingBarMarkKind: String, CaseIterable {

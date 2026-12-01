@@ -35,6 +35,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("./planner", () => ({
   useDictationPlanner: () => ({
     microphone: () => "",
+    warm: () => {},
     options: () => ({
       context: false,
       learning: false,
@@ -50,6 +51,8 @@ vi.mock("./planner", () => ({
       ducking: false,
       sounds: false,
       livePreview: mocks.settings.dictation_live_preview,
+      cloudSpeech: true,
+      polish: null,
       stream: () => mocks.stream(),
       transcribe: async () => "Batched words.",
       refine: async ({ text }: { text: string }) =>
@@ -60,7 +63,10 @@ vi.mock("./planner", () => ({
   }),
 }));
 vi.mock("~/analytics", () => ({ trackAnalyticsEvent: () => {} }));
-vi.mock("./panel", () => ({ waitForDictationPanel: vi.fn(async () => {}) }));
+vi.mock("./panel", () => ({
+  PANEL_FAILED_MESSAGE: "Could not open the dictation panel. Please try again.",
+  waitForDictationPanel: vi.fn(async () => {}),
+}));
 vi.mock("./error-notification", () => ({
   showDictationErrorNotification: mocks.notify,
 }));
@@ -376,10 +382,13 @@ describe("system dictation", () => {
     expect(useDictationStatus.getState().owner).toBeNull();
     expect(mocks.captureTarget).not.toHaveBeenCalled();
     expect(mocks.native.ops.size).toBe(0);
-    // Mirna is usually behind the app being dictated into, so the error is also a notification.
-    expect(mocks.notify).toHaveBeenCalledWith(
-      expect.stringMatching(/microphone permission/u),
-    );
+    // Mirna is usually behind the app being dictated into, so the pill says it where the
+    // person is looking, in place of a notification on top.
+    expect(useDictationStatus.getState().notice).toMatchObject({
+      title: expect.stringMatching(/microphone/u),
+      body: expect.stringMatching(/Privacy & Security › Microphone/u),
+    });
+    expect(mocks.notify).not.toHaveBeenCalled();
   });
 
   it.each(["windows", "linux"])(
@@ -595,6 +604,9 @@ describe("system dictation", () => {
   it("retires dictations when a meeting starts", async () => {
     const { rerender } = render(<DictationLifecycle />);
     await ready();
+    useDictationStatus.setState({
+      notice: { id: 1, title: "Typed as spoken", body: null, copy: false },
+    });
     mocks.meeting = { status: "active", loading: false };
     rerender(<DictationLifecycle />);
 
@@ -603,5 +615,7 @@ describe("system dictation", () => {
         type: "meeting",
       }),
     );
+    // The meeting bar gets the floating panel, not an earlier dictation's note.
+    expect(useDictationStatus.getState().notice).toBeNull();
   });
 });

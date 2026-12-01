@@ -38,6 +38,28 @@ pub const LANGUAGE_ROUTING_MIXED_MIN_PROBABILITY: f32 = 0.15;
 /// How many ranked guesses per channel routing looks at.
 pub const LANGUAGE_ROUTING_GUESSES: usize = 3;
 
+/// What preparing a model found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PreparedModel {
+    /// It was already loaded, so nothing waited.
+    pub was_loaded: bool,
+    pub elapsed_ms: u64,
+}
+
+/// Loads a downloaded model now, without downloading anything, and keeps it loaded at least
+/// `hold_seconds` after each use (the bridge's own idle delay when shorter). A dictation calls
+/// this when the shortcut goes down so the model is ready by the time the person lets go.
+pub fn prepare_model(model: SoniqoModel, hold_seconds: u64) -> Result<PreparedModel> {
+    ensure_supported_platform(model)?;
+    platform::prepare_model(model, hold_seconds)
+}
+
+/// Loads the language identifier now, so the first language check doesn't pay for it.
+pub fn prepare_language_identifier() -> Result<PreparedModel> {
+    ensure_supported_platform(SoniqoModel::ParakeetBatch)?;
+    platform::prepare_language_identifier()
+}
+
 /// Ranks the spoken language of 16 kHz mono samples, most likely first.
 pub fn identify_language(samples: &[f32]) -> Result<Vec<LanguagePrediction>> {
     ensure_supported_platform(SoniqoModel::ParakeetBatch)?;

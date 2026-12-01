@@ -1,4 +1,5 @@
 import Cocoa
+import SwiftRs
 
 struct ClipboardSnapshot {
   private let items: [[(NSPasteboard.PasteboardType, Data)]]
@@ -28,4 +29,16 @@ struct ClipboardSnapshot {
     }
     return copies.isEmpty || pasteboard.writeObjects(copies)
   }
+}
+
+/// Copies a dictation the person asked to copy. It stays on this Mac (no Universal Clipboard)
+/// and is marked concealed, so clipboard managers don't keep it.
+@_cdecl("_dictation_copy_text")
+public func dictationCopyText(text: SRString) -> Bool {
+  let pasteboard = NSPasteboard.general
+  pasteboard.prepareForNewContents(with: .currentHostOnly)
+  let item = NSPasteboardItem()
+  item.setString(text.toString(), forType: .string)
+  item.setString("", forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
+  return pasteboard.writeObjects([item])
 }

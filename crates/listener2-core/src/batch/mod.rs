@@ -138,6 +138,11 @@ pub struct BatchParams {
     /// provider.
     #[serde(default)]
     pub known_speakers: Vec<KnownSpeaker>,
+    /// `languages` are what the person speaks, not just the app's language, so an on-device
+    /// recording in languages the model knows skips the language check. Dictation sets it;
+    /// meetings never do, since a lesson can be in a language nobody listed.
+    #[serde(default)]
+    pub trust_languages: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -442,6 +447,7 @@ mod tests {
             min_speakers: None,
             max_speakers: None,
             known_speakers: vec![],
+            trust_languages: false,
         }
     }
 

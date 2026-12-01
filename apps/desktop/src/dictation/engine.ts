@@ -58,6 +58,10 @@ export type DictationPlan = {
   /** Cues when listening starts and when it finishes. */
   sounds: boolean;
   livePreview: boolean;
+  /** Audio goes to a cloud speech provider. */
+  cloudSpeech: boolean;
+  /** Who cleans up the words, when cleanup will call a model; `cloud` when that's off this Mac. */
+  polish: { label: string; cloud: boolean } | null;
   stream: () => Promise<PreviewConfig | null>;
   transcribe: (audioPath: string, signal: AbortSignal) => Promise<string>;
   refine: (
@@ -105,11 +109,19 @@ export type DictationView = {
   partial: string;
   livePreview: boolean;
   previewUnavailable: boolean;
+  /** Hands-free: listening goes on after the shortcut is let go. */
+  latched: boolean;
+  /** The words are with the cleanup model. */
+  polishing: boolean;
+  cloudSpeech: boolean;
+  polish: DictationPlan["polish"];
 };
 
 export type DictationMetrics = {
   source: DictationFinish["type"];
   refined: RefineOutcome["type"];
+  /** Why the raw words went in, when cleanup was on but didn't apply. */
+  rawReason: string | null;
   delivery: DeliveryOutcome;
   stopToTextMs: number;
   transcriptMs: number;
@@ -176,6 +188,10 @@ class Operation {
       partial: "",
       livePreview: false,
       previewUnavailable: false,
+      latched: false,
+      polishing: false,
+      cloudSpeech: false,
+      polish: null,
     };
   }
 
@@ -242,12 +258,14 @@ export class DictationEngine {
     // own prime must not, or the tap could never swap.
     this.endAfter();
     op.confirm(latched);
-    this.emit(op, { phase: op.view.phase });
+    this.emit(op, { phase: op.view.phase, latched: op.latched });
   }
 
   latch() {
     const op = this.op;
-    if (op?.confirmed && !op.stopping) op.latched = true;
+    if (!op?.confirmed || op.stopping) return;
+    op.latched = true;
+    this.emit(op, { latched: true });
   }
 
   /** Toggle for a single press: start hands-free, or finish the running dictation. */
@@ -401,7 +419,11 @@ export class DictationEngine {
       target = opened.target;
       const { plan } = opened;
       this.check(op);
-      this.emit(op, { livePreview: plan.livePreview });
+      this.emit(op, {
+        livePreview: plan.livePreview,
+        cloudSpeech: plan.cloudSpeech,
+        polish: plan.polish,
+      });
       ticket = await ports.native.begin(
         {
           operationId: op.id,
@@ -460,6 +482,7 @@ export class DictationEngine {
         );
 
       const transcriptAt = Date.now();
+      if (plan.polish) this.emit(op, { polishing: true });
       const outcome = await plan.refine(
         {
           operationId: op.id,
@@ -487,6 +510,7 @@ export class DictationEngine {
       ports.onMeasured?.({
         source: finish.type,
         refined: outcome.type,
+        rawReason: outcome.type === "raw" ? outcome.reason : null,
         delivery,
         stopToTextMs: Date.now() - stoppedAt,
         transcriptMs: transcriptAt - stoppedAt,

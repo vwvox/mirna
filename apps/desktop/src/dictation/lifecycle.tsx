@@ -4,6 +4,7 @@ import { commands as dictation } from "@anlg/plugin-dictation";
 import { useMountEffect } from "@anlg/ui/hooks/use-mount-effect";
 
 import { useDictationAccount } from "./account";
+import { dismissDictationNotice } from "./notice";
 import { waitForDictationSetup } from "./serial";
 import { useDictationStatus } from "./state";
 import { SystemDictation } from "./system";
@@ -78,6 +79,8 @@ function AccountRetirement({
 /** A meeting starting takes the microphone from any dictation, system or chat. */
 function MeetingRetirement() {
   useMountEffect(() => {
+    // The meeting bar owns the floating panel now; an earlier dictation's note gives way.
+    dismissDictationNotice();
     void retireDictations({ type: "meeting" });
   });
   return null;

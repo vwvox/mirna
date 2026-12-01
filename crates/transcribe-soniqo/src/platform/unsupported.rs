@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use crate::{
-    DiarizationSegment, Error, FileTranscript, LivePartial, ModelDownloadState, Result,
-    SoniqoModel, TranscriptSource,
+    DiarizationSegment, Error, FileTranscript, LivePartial, ModelDownloadState, PreparedModel,
+    Result, SoniqoModel, TranscriptSource,
 };
 
 pub(crate) fn model_cache_dir(_model: SoniqoModel) -> Result<PathBuf> {
@@ -34,6 +34,14 @@ pub(crate) fn transcribe_file(
 }
 
 pub(crate) fn identify_language(_samples: &[f32]) -> Result<Vec<crate::LanguagePrediction>> {
+    Err(Error::UnsupportedPlatform)
+}
+
+pub(crate) fn prepare_model(_model: SoniqoModel, _hold_seconds: u64) -> Result<PreparedModel> {
+    Err(Error::UnsupportedPlatform)
+}
+
+pub(crate) fn prepare_language_identifier() -> Result<PreparedModel> {
     Err(Error::UnsupportedPlatform)
 }
 

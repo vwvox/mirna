@@ -18,6 +18,7 @@ Default permissions for the plugin
 - `allow-list-supported-languages`
 - `allow-inspect-custom-model-path`
 - `allow-start-server-for-path`
+- `allow-prepare-model`
 
 ## Permission Table
 
@@ -336,6 +337,32 @@ Enables the models_dir command without any pre-configured scope.
 <td>
 
 Denies the models_dir command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`local-stt:allow-prepare-model`
+
+</td>
+<td>
+
+Enables the prepare_model command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`local-stt:deny-prepare-model`
+
+</td>
+<td>
+
+Denies the prepare_model command without any pre-configured scope.
 
 </td>
 </tr>

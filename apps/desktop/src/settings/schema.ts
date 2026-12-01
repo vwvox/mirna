@@ -24,6 +24,12 @@ export const SETTING_DEFINITIONS = {
     path: ["dictation", "hands_free"],
     default: false as boolean,
   },
+  // Empty: the main language.
+  dictation_language: {
+    type: "string",
+    path: ["dictation", "language"],
+    default: "" as string,
+  },
   dictation_cleanup: {
     type: "boolean",
     path: ["dictation", "cleanup"],

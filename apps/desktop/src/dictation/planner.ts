@@ -8,9 +8,11 @@ import {
   type PreviewConfig,
   type TargetApp,
 } from "@anlg/plugin-dictation";
+import { commands as localStt, type LocalModel } from "@anlg/plugin-local-stt";
 
 import { useDictationAccount } from "./account";
 import { DictationRetired, type DictationPlan } from "./engine";
+import { dictationLanguage } from "./language";
 import {
   addSuggestions,
   parseReplacements,
@@ -19,8 +21,12 @@ import {
 import { appCategory, parseWritingStyle } from "./styles";
 
 import { refineDictation } from "~/ai/dictation-refine";
-import { useLanguageModel } from "~/ai/hooks/useLLMConnection";
+import {
+  useLanguageModel,
+  useLLMConnection,
+} from "~/ai/hooks/useLLMConnection";
 import { useAuth } from "~/auth";
+import { getBaseLanguageDisplayName } from "~/settings/general/language";
 import {
   getStoredSettingValues,
   updateSettingValue,
@@ -28,7 +34,6 @@ import {
 } from "~/settings/queries";
 import { resolveConfigValue, useConfigValues } from "~/shared/config";
 import {
-  getTranscriptionLanguages,
   isDesktopLocalSttAvailable,
   isLocalFileSttModel,
   isOnDeviceSttModel,
@@ -42,6 +47,47 @@ const LOCAL_UNAVAILABLE =
 const DICTATION_LOCAL_UNAVAILABLE =
   "Your dictation speech model can't finish this dictation. Check the speech model in Settings > Dictation; Mirna won't send it to a cloud provider instead.";
 
+/**
+ * The on-device speech model stays loaded this long after each dictation, so the next one
+ * starts at full speed; the bridge lets it go sooner when the Mac runs short of memory.
+ */
+export const DICTATION_MODEL_HOLD_SECONDS = 4 * 60 * 60;
+// A press, its plan and the mount can each ask; one load request covers them.
+const WARM_AGAIN_MS = 5_000;
+
+// Names shown while cleanup runs; any other provider shows its own id, capitalised.
+const POLISHER_NAMES: Record<string, string> = {
+  anthropic: "Anthropic",
+  apple_foundation: "Apple Intelligence",
+  claude: "Claude",
+  chatgpt: "ChatGPT",
+  deepseek: "DeepSeek",
+  google_generative_ai: "Gemini",
+  google_vertex_ai: "Gemini",
+  groq: "Groq",
+  lmstudio: "LM Studio",
+  mistral: "Mistral",
+  ollama: "Ollama",
+  openai: "OpenAI",
+  openrouter: "OpenRouter",
+  xai: "Grok",
+  grok: "Grok",
+};
+
+/** Who cleans up the words, and whether that happens off this Mac. */
+export function describePolisher(
+  providerId: string | undefined,
+  baseUrl: string | undefined,
+): { label: string; cloud: boolean } | null {
+  if (!providerId) return null;
+  const label =
+    POLISHER_NAMES[providerId] ??
+    providerId.charAt(0).toUpperCase() + providerId.slice(1);
+  const onDevice =
+    providerId === "apple_foundation" || (!!baseUrl && isLoopback(baseUrl));
+  return { label, cloud: !onDevice };
+}
+
 const SETTING_KEYS = [
   "current_stt_provider",
   "current_stt_model",
@@ -51,7 +97,7 @@ const SETTING_KEYS = [
   "dictation_llm_model",
   "microphone_device",
   "ai_language",
-  "spoken_languages",
+  "dictation_language",
   "personalization_dictionary_terms",
   "personalization_dictionary_replacements",
   "dictation_live_preview",
@@ -124,6 +170,7 @@ export function useDictationPlanner(sessionId: string) {
   const auth = useAuth();
   const account = useDictationAccount();
   const model = useLanguageModel(undefined, llmOverride);
+  const llm = useLLMConnection(llmOverride).conn;
   const settingsReady = useSettingsReady();
   const localUnavailable = sttOverride
     ? DICTATION_LOCAL_UNAVAILABLE
@@ -134,6 +181,7 @@ export function useDictationPlanner(sessionId: string) {
     auth,
     account,
     model,
+    llm,
     settingsReady,
     values,
     localUnavailable,
@@ -144,6 +192,7 @@ export function useDictationPlanner(sessionId: string) {
     auth,
     account,
     model,
+    llm,
     settingsReady,
     values,
     localUnavailable,
@@ -154,8 +203,34 @@ export function useDictationPlanner(sessionId: string) {
     latest.current.account === accountId &&
     latest.current.values.dictation_learning;
 
+  const warmedAt = useRef(0);
   const planner = useRef({
     microphone: () => latest.current.values.microphone_device,
+
+    /**
+     * Loads the on-device speech model now, while the person is still talking, and keeps it
+     * loaded a while after each use. Loads only a downloaded model; nothing leaves the device.
+     */
+    warm: () => {
+      const { stt } = latest.current;
+      const conn = stt.conn;
+      if (!stt.isLocalModel || !conn?.model.startsWith("soniqo-")) return;
+      const now = Date.now();
+      if (now - warmedAt.current < WARM_AGAIN_MS) return;
+      warmedAt.current = now;
+      // Never waited on: a dictation that finishes first just loads the model itself.
+      void (async () => {
+        try {
+          await localStt.prepareModel(
+            conn.model as LocalModel,
+            DICTATION_MODEL_HOLD_SECONDS,
+            false,
+          );
+        } catch {
+          // The next press asks again.
+        }
+      })();
+    },
 
     options: (): DictationOptions => {
       const { values } = latest.current;
@@ -177,8 +252,9 @@ export function useDictationPlanner(sessionId: string) {
       /** The app the text goes into, which picks the writing style; none for Mirna's own fields. */
       app?: TargetApp | null;
     }): Promise<DictationPlan> => {
-      const { stt, auth, model, settingsReady, values, localUnavailable } =
+      const { stt, auth, model, llm, settingsReady, values, localUnavailable } =
         latest.current;
+      planner.warm();
       const conn = stt.conn;
       const localOnly =
         stt.isLocalModel || (!!conn && isLoopback(conn.baseUrl));
@@ -199,11 +275,11 @@ export function useDictationPlanner(sessionId: string) {
           null,
         localOnly,
       };
-      const languages = values.spoken_languages ?? [];
-      const batchLanguages = getTranscriptionLanguages(
+      const language = dictationLanguage(
+        values.dictation_language,
         values.ai_language,
-        values.spoken_languages,
       );
+      const languages = [language];
       const dictionary = values.personalization_dictionary_terms ?? [];
       const replacements = parseReplacements(
         values.personalization_dictionary_replacements,
@@ -245,6 +321,11 @@ export function useDictationPlanner(sessionId: string) {
         ducking: values.dictation_ducking,
         sounds: values.dictation_sounds,
         livePreview: values.dictation_live_preview,
+        cloudSpeech: !localOnly,
+        polish:
+          textPolicy?.cleanup && model
+            ? describePolisher(llm?.providerId, llm?.baseUrl)
+            : null,
         stream: async (): Promise<PreviewConfig | null> => {
           if (!conn) return null;
           const session = isCloudModel
@@ -277,9 +358,17 @@ export function useDictationPlanner(sessionId: string) {
               !now ||
               now.provider !== conn.provider ||
               now.model !== conn.model ||
-              !(await canBatchLocally(conn, batchLanguages))
+              !(await canBatchLocally(conn))
             )
               throw new Error(localUnavailable);
+            if (
+              !(await isSupportedLanguagesBatch(
+                getBatchProvider(conn.provider, conn.model)!,
+                conn.model,
+                languages,
+              ))
+            )
+              throw new Error(unsupportedLanguage(language));
           }
           signal.throwIfAborted();
           let text = "";
@@ -289,7 +378,8 @@ export function useDictationPlanner(sessionId: string) {
             notifyOnCompletion: false,
             numSpeakers: 1,
             keywords: await keywords,
-            languages: batchLanguages,
+            languages,
+            trustLanguages: true,
             ...(conn
               ? {
                   provider: conn.provider,
@@ -402,22 +492,21 @@ export function useDictationPlanner(sessionId: string) {
   return planner;
 }
 
-async function canBatchLocally(
-  conn: { provider: string; model: string },
-  languages: readonly string[],
-) {
-  const provider = getBatchProvider(conn.provider, conn.model);
-  if (!provider) return false;
-  if (
+function canBatchLocally(conn: { provider: string; model: string }) {
+  if (!getBatchProvider(conn.provider, conn.model)) return false;
+  return !(
     (isOnDeviceSttModel(conn.provider, conn.model) ||
       isLocalFileSttModel(conn.provider, conn.model)) &&
     !isDesktopLocalSttAvailable(platform(), arch())
-  )
-    return false;
-  return isSupportedLanguagesBatch(provider, conn.model, languages);
+  );
 }
 
-function isLoopback(baseUrl: string) {
+function unsupportedLanguage(language: string) {
+  const name = getBaseLanguageDisplayName(language);
+  return `Your dictation speech model can't transcribe ${name}. Choose another language or speech model in Settings > Dictation; Mirna won't send it to a cloud provider instead.`;
+}
+
+export function isLoopback(baseUrl: string) {
   try {
     const host = new URL(baseUrl).hostname;
     return (

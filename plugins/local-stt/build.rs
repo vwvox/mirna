@@ -13,6 +13,7 @@ const COMMANDS: &[&str] = &[
     "list_supported_languages",
     "inspect_custom_model_path",
     "start_server_for_path",
+    "prepare_model",
 ];
 
 fn main() {

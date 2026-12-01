@@ -5,6 +5,9 @@ import { DEFAULT_FLOATING_OVERLAY_SETTINGS } from "~/meeting-float/settings";
 
 const emptyBubbles: FloatingRouteState["transcriptBubbles"] = [];
 
+export const PANEL_FAILED_MESSAGE =
+  "Could not open the dictation panel. Please try again.";
+
 export function waitForDictationPanel(
   owner: string,
   signal: AbortSignal,
@@ -22,10 +25,7 @@ export function waitForDictationPanel(
     };
     const abort = () => finish(new Error("Dictation cancelled"));
     const timeout = setTimeout(
-      () =>
-        finish(
-          new Error("Could not open the dictation panel. Please try again."),
-        ),
+      () => finish(new Error(PANEL_FAILED_MESSAGE)),
       5_000,
     );
     const unsubscribe = useDictationStatus.subscribe((state) => {
@@ -37,9 +37,12 @@ export function waitForDictationPanel(
 
 export function getDictationPanelState(): FloatingRouteState | null {
   const state = useDictationStatus.getState();
-  if (state.phase === "idle" || !state.owner) return null;
+  const active = state.phase !== "idle" && !!state.owner;
+  const notice = active ? null : state.notice;
+  if (!active && !notice) return null;
+  const sessionId = active ? state.owner! : `notice:${notice!.id}`;
   return {
-    sessionId: state.owner,
+    sessionId,
     title: "Dictation",
     amplitude: state.phase === "recording" ? state.amplitude : 0,
     status: "recording",
@@ -53,13 +56,27 @@ export function getDictationPanelState(): FloatingRouteState | null {
     liveCaptionToggleVisible: true,
     transcriptBubbles: emptyBubbles,
     dictation: {
-      sessionId: state.owner,
+      sessionId,
       phase: state.phase,
       microphone: state.microphone,
       text: state.text,
       partial: state.partial,
       previewEnabled: state.previewEnabled,
       previewUnavailable: state.previewUnavailable,
+      latched: state.latched,
+      polishing: state.polishing,
+      cloudSpeech: state.cloudSpeech,
+      startedAtMs: state.startedAt,
+      ...(state.polish ? { polisher: state.polish } : {}),
+      ...(notice
+        ? {
+            notice: {
+              title: notice.title,
+              ...(notice.body ? { body: notice.body } : {}),
+              copy: notice.copy,
+            },
+          }
+        : {}),
     },
   };
 }

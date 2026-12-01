@@ -84,9 +84,50 @@ private final class DictationTarget {
       && [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(role as? String ?? "")
   }
 
+  private var appWatcher: NSObjectProtocol?
+
+  /// Electron apps (VS Code, Slack, Notion…) build their accessibility tree only once an
+  /// assistive app asks for it, so until then no field of theirs is focused as far as macOS can
+  /// tell. Asks `app` for it when it is an Electron app. True when it was asked.
+  @discardableResult
+  func exposeFields(of app: NSRunningApplication?) -> Bool {
+    guard AXIsProcessTrusted(), let app, let bundle = app.bundleURL, isElectronApp(bundle) else {
+      return false
+    }
+    let element = AXUIElementCreateApplication(app.processIdentifier)
+    AXUIElementSetMessagingTimeout(element, 1)
+    return AXUIElementSetAttributeValue(
+      element, "AXManualAccessibility" as CFString, kCFBooleanTrue) == .success
+  }
+
+  /// After the first dictation, every Electron app that comes to the front is asked for its
+  /// fields straight away, so they're ready before the next press. Building the tree takes such
+  /// an app longer than a press can wait.
+  func watchApps() {
+    guard appWatcher == nil else { return }
+    appWatcher = NSWorkspace.shared.notificationCenter.addObserver(
+      forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+    ) { note in
+      let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+      DictationTarget.shared.exposeFields(of: app)
+    }
+  }
+
+  /// The focused text field, giving an Electron app a moment to build its tree when asked.
+  func focusedTextField() -> AXUIElement? {
+    watchApps()
+    if let focused = focusedElement(), acceptsText(focused) { return focused }
+    guard exposeFields(of: NSWorkspace.shared.frontmostApplication) else { return nil }
+    for _ in 0..<5 {
+      Thread.sleep(forTimeInterval: 0.1)
+      if let focused = focusedElement(), acceptsText(focused) { return focused }
+    }
+    return nil
+  }
+
   func capture() -> String {
     element = nil
-    guard let focused = focusedElement(), acceptsText(focused) else {
+    guard let focused = focusedTextField() else {
       return
         "Focus an editable text field and enable Mirna in System Settings > Privacy & Security > Accessibility. Password fields are excluded."
     }
@@ -268,7 +309,16 @@ private final class DictationTarget {
     facts["bundleId"] = app?.bundleIdentifier
     facts["appName"] = app?.localizedName
     facts["title"] = title
+    facts["electron"] = app?.bundleURL.map(isElectronApp) ?? false
     return json(facts)
+  }
+
+  /// Electron apps (VS Code, Slack, Notion…) accept a direct accessibility write and then
+  /// ignore it, so dictation pastes into them instead.
+  private func isElectronApp(_ bundle: URL) -> Bool {
+    FileManager.default.fileExists(
+      atPath: bundle.appendingPathComponent("Contents/Frameworks/Electron Framework.framework")
+        .path)
   }
 
   /// Static text of the captured field's window in reading order, the newest `max` characters,
@@ -358,7 +408,8 @@ private final class DictationTarget {
     item.setDataProvider(provider, forTypes: [.string])
     item.setString("", forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
     item.setString("", forType: NSPasteboard.PasteboardType("org.nspasteboard.TransientType"))
-    let clearedCount = pasteboard.clearContents()
+    // This Mac only: Universal Clipboard never offers dictated words to the person's other devices.
+    let clearedCount = pasteboard.prepareForNewContents(with: .currentHostOnly)
     guard pasteboard.writeObjects([item]) else {
       clipboardSnapshot = saved
       clipboardChangeCount = clearedCount

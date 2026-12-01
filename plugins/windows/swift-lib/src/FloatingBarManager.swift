@@ -105,6 +105,7 @@ final class FloatingBarManager {
     FloatingOverlaySettingsPanelManager.shared.hide()
     panel.orderOut(nil)
     self.panel = nil
+    dictationScreen = nil
     placement.resetActiveScreen()
   }
 
@@ -112,10 +113,15 @@ final class FloatingBarManager {
     isApplyingExternalState = true
     let startsDictation =
       state.dictation?.sessionId != model.dictation?.sessionId && state.dictation != nil
-    if startsDictation { placement.clearPinnedOrigin() }
+    if startsDictation {
+      placement.clearPinnedOrigin()
+      dictationScreen = nil
+    }
     if state.dictation != nil, panel?.isKeyWindow == true { panel?.resignKey() }
     model.dictation = state.dictation
     (panel as? FloatingBarPanel)?.dictationMode = state.dictation != nil
+    // The pill keeps its place above the Dock; only the meeting bar can be dragged.
+    panel?.isMovableByWindowBackground = state.dictation == nil
     if model.status != state.status {
       model.status = state.status
     }
@@ -194,12 +200,37 @@ final class FloatingBarManager {
     return panel
   }
 
+  /// The screen a dictation's pill stays on until it ends: the one under the pointer when it began.
+  private var dictationScreen: NSScreen?
+
+  /// The pill sits centred above the Dock of its screen, sized to what it shows.
+  private func placeDictation(_ panel: NSPanel, _ dictation: FloatingDictationPayload) {
+    let screen =
+      dictationScreen
+      ?? NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }
+      ?? NSScreen.main
+    dictationScreen = screen
+    guard let work = screen?.visibleFrame else { return }
+    let size = DictationPillLayout.containerSize(for: dictation)
+    let frame = NSRect(
+      x: (work.midX - size.width / 2).rounded(),
+      y: work.minY + DictationPillLayout.screenMargin - DictationPillLayout.inset,
+      width: size.width, height: size.height)
+    panel.minSize = size
+    if panel.frame != frame { panel.setFrame(frame, display: true, animate: false) }
+    panel.contentView?.frame = NSRect(origin: .zero, size: size)
+  }
+
   private func position(
     _ panel: NSPanel,
     force: Bool = false,
     followsPointer: Bool = false,
     layout targetLayout: FloatingBarWindowLayout? = nil
   ) {
+    if let dictation = model.dictation {
+      placeDictation(panel, dictation)
+      return
+    }
     let layout = targetLayout ?? currentLayout
     let size = model.placement?.frame.size ?? size(for: layout)
     placement.position(
@@ -218,6 +249,10 @@ final class FloatingBarManager {
   }
 
   private func resize(_ panel: NSPanel, to targetLayout: FloatingBarWindowLayout? = nil) {
+    if let dictation = model.dictation {
+      placeDictation(panel, dictation)
+      return
+    }
     let nextLayout = targetLayout ?? currentLayout
     let requestedSize = size(for: nextLayout)
     let offset = controlAnchorOffset(for: nextLayout)

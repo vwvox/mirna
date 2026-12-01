@@ -6,6 +6,8 @@
 //! dictation composer (char/chat-context-react/src/composer/{use-dictation,dictation-audio,
 //! dictation-stream}.ts, d4608723), adapted to native capture and Anarlog's provider adapters.
 mod capture;
+#[cfg(debug_assertions)]
+pub mod debug_input;
 mod phrases;
 mod stream;
 pub(crate) mod wav;
@@ -109,6 +111,15 @@ pub enum DictationFinish {
 }
 
 impl DictationFinish {
+    fn kind(&self) -> &'static str {
+        match self {
+            Self::Final { .. } => "final",
+            Self::Suffix { .. } => "suffix",
+            Self::Full { .. } => "full",
+            Self::Silent { .. } => "silent",
+        }
+    }
+
     fn duration_ms(&self) -> u64 {
         match self {
             Self::Final { duration_ms, .. }
@@ -237,7 +248,31 @@ enum State {
     },
 }
 
+/// When an operation reached each step, for the local timing log. Never holds any text.
+#[derive(Clone, Copy)]
+struct Timing {
+    begun: std::time::Instant,
+    stopped: Option<std::time::Instant>,
+    transcribed: Option<std::time::Instant>,
+}
+
+impl Timing {
+    fn new() -> Self {
+        Self {
+            begun: std::time::Instant::now(),
+            stopped: None,
+            transcribed: None,
+        }
+    }
+}
+
+fn millis_since(at: Option<std::time::Instant>) -> u64 {
+    at.map(|at| at.elapsed().as_millis() as u64)
+        .unwrap_or_default()
+}
+
 struct Operation {
+    timing: Timing,
     surface: DictationSurface,
     account_id: String,
     policy: DictationPolicy,
@@ -278,6 +313,9 @@ pub struct Engine {
     recovery: Option<RecoveryStore>,
     ducker: Arc<dyn OutputDucker>,
     limits: Limits,
+    /// Debug builds: a WAV file that, while it exists, stands in for the microphone.
+    #[cfg_attr(not(debug_assertions), allow(dead_code))]
+    debug_input: Option<PathBuf>,
 }
 
 impl Engine {
@@ -293,7 +331,23 @@ impl Engine {
                 .map(|root| RecoveryStore::new(root, limits.recording_bytes() * 2)),
             ducker,
             limits,
+            debug_input: None,
         }
+    }
+
+    /// Debug builds only: while `path` exists, dictations hear it instead of the microphone.
+    #[cfg(debug_assertions)]
+    pub fn with_debug_input(mut self, path: Option<PathBuf>) -> Self {
+        self.debug_input = path;
+        self
+    }
+
+    fn debug_microphone(&self) -> Option<anlg_audio::CaptureStream> {
+        #[cfg(debug_assertions)]
+        if let Some(path) = self.debug_input.as_deref().filter(|path| path.exists()) {
+            return debug_input::open(path, CHUNK_SIZE);
+        }
+        None
     }
 
     pub fn recovery(&self) -> Result<&RecoveryStore, DictationError> {
@@ -405,6 +459,7 @@ impl Engine {
         inner.operations.insert(
             id.clone(),
             Operation {
+                timing: Timing::new(),
                 surface: request.surface,
                 account_id: request.account_id,
                 policy: request.policy,
@@ -464,6 +519,7 @@ impl Engine {
                 unreachable!()
             };
             stop.cancel();
+            operation.timing.stopped = Some(std::time::Instant::now());
             (task, operation.directory.clone(), operation.recovery)
         };
 
@@ -482,6 +538,17 @@ impl Engine {
         let mut inner = self.lock();
         let finish = match (inner.operations.get_mut(id), result) {
             (Some(operation), Ok(finish)) => {
+                tracing::info!(
+                    finish = finish.kind(),
+                    audio_ms = finish.duration_ms(),
+                    held_ms = operation
+                        .timing
+                        .stopped
+                        .map(|stopped| (stopped - operation.timing.begun).as_millis() as u64)
+                        .unwrap_or_default(),
+                    capture_close_ms = millis_since(operation.timing.stopped),
+                    "dictation_capture_finished"
+                );
                 operation.state = State::Finished(finish.clone());
                 return Ok(finish);
             }
@@ -528,6 +595,13 @@ impl Engine {
                 ));
             }
         };
+        tracing::info!(
+            finish = finish.kind(),
+            stop_to_transcript_ms = millis_since(operation.timing.stopped),
+            empty = text.is_empty(),
+            "dictation_transcript_ready"
+        );
+        operation.timing.transcribed = Some(std::time::Instant::now());
         operation.state = State::Completed {
             text: text.clone(),
             duration_ms: finish.duration_ms(),
@@ -578,6 +652,21 @@ impl Engine {
         };
         store.keep(id, duration_ms, text)?;
         Ok(Some(id.to_string()))
+    }
+
+    /// Logs how long the text took to land, from letting go of the shortcut. Numbers only.
+    pub fn log_delivery(&self, id: &str, outcome: &str, insert_ms: u64) {
+        let inner = self.lock();
+        let Some(operation) = inner.operations.get(id) else {
+            return;
+        };
+        tracing::info!(
+            outcome,
+            stop_to_text_ms = millis_since(operation.timing.stopped),
+            transcript_to_text_ms = millis_since(operation.timing.transcribed),
+            insert_ms,
+            "dictation_delivered"
+        );
     }
 
     /// The account of an operation whose final text is ready and not yet released: the only
@@ -680,18 +769,21 @@ impl Engine {
         };
         let writer = wav::WavWriter::create(&directory.join(AUDIO))
             .map_err(|error| cleanup(DictationError::recording(error)))?;
-        let microphone = audio
-            .open_mic_capture(
-                request.microphone_device.clone(),
-                wav::SAMPLE_RATE,
-                CHUNK_SIZE,
-            )
-            .map_err(|error| {
-                cleanup(DictationError::new(
-                    DictationErrorCode::Capture,
-                    error.to_string(),
-                ))
-            })?;
+        let microphone = match self.debug_microphone() {
+            Some(microphone) => microphone,
+            None => audio
+                .open_mic_capture(
+                    request.microphone_device.clone(),
+                    wav::SAMPLE_RATE,
+                    CHUNK_SIZE,
+                )
+                .map_err(|error| {
+                    cleanup(DictationError::new(
+                        DictationErrorCode::Capture,
+                        error.to_string(),
+                    ))
+                })?,
+        };
         Ok((directory, recovery, microphone, writer))
     }
 

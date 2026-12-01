@@ -241,6 +241,9 @@ pub struct TranscriptionParams {
     pub max_speakers: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resume_context: Option<String>,
+    /// See `listener2::BatchParams::trust_languages`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trust_languages: Option<bool>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
@@ -458,6 +461,7 @@ impl From<TranscriptionParams> for listener2::BatchParams {
             min_speakers: value.min_speakers,
             max_speakers: value.max_speakers,
             known_speakers: vec![],
+            trust_languages: value.trust_languages.unwrap_or(false),
         }
     }
 }

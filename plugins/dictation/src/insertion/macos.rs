@@ -122,6 +122,12 @@ pub fn facts(target: &str) -> Option<WindowFacts> {
     })
 }
 
+/// Electron apps accept a direct accessibility write and then ignore it (seen in VS Code), so
+/// they only take a paste, which counts once the app reads it.
+pub fn pastes_only(target: &str) -> bool {
+    ui::target_facts(target).is_some_and(|facts| facts.electron)
+}
+
 pub fn window_text(target: &str, max_chars: usize) -> Option<String> {
     ui::target_window_text(target, max_chars)
 }
@@ -131,6 +137,10 @@ pub fn play_sound(sound: super::DictationSound) {
         super::DictationSound::Start => ui::Sound::Start,
         super::DictationSound::Stop => ui::Sound::Stop,
     });
+}
+
+pub fn copy_text(text: &str) -> bool {
+    ui::copy_text(text)
 }
 
 pub fn release(target: &str) {

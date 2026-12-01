@@ -14,6 +14,17 @@ pub(crate) async fn play_dictation_sound(sound: crate::insertion::DictationSound
     crate::insertion::play_sound(sound);
 }
 
+/// Copies a dictation's words the person asked to copy, on this device only.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn copy_dictation_text(text: String) -> Result<(), String> {
+    if crate::insertion::copy_text(&text) {
+        Ok(())
+    } else {
+        Err("Couldn't copy the text.".into())
+    }
+}
+
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dictation_target_app(
@@ -237,11 +248,24 @@ pub(crate) async fn insert_dictation<R: tauri::Runtime>(
     request: crate::insertion::InsertRequest,
 ) -> Result<crate::insertion::InsertOutcome, String> {
     let operation_id = request.operation_id.clone();
-    crate::insertion::insert_dictation(target, request, move || {
-        app.state::<crate::engine::Engine>()
-            .deliverable(&operation_id)
+    let deliverable = operation_id.clone();
+    let checker = app.clone();
+    let started = std::time::Instant::now();
+    let outcome = crate::insertion::insert_dictation(target, request, move || {
+        checker
+            .state::<crate::engine::Engine>()
+            .deliverable(&deliverable)
     })
-    .await
+    .await;
+    app.state::<crate::engine::Engine>().log_delivery(
+        &operation_id,
+        match &outcome {
+            Ok(outcome) => outcome.kind(),
+            Err(_) => "failed",
+        },
+        started.elapsed().as_millis() as u64,
+    );
+    outcome
 }
 
 #[tauri::command]
