@@ -321,6 +321,32 @@ pub struct ReviewsAccepted {
     pub accepted: Vec<String>,
 }
 
+/// The person's Dictionary: names and terms to spell right, and phrases dictation types as
+/// something else. The Mac and its phones keep the same one.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Dictionary {
+    #[serde(default)]
+    pub terms: Vec<String>,
+    #[serde(default)]
+    pub replacements: Vec<DictionaryReplacement>,
+}
+
+/// A phrase said in dictation, and what is typed in its place.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DictionaryReplacement {
+    pub from: String,
+    pub to: String,
+}
+
+/// The phone's Dictionary as it is now, and as the phone and the Mac last agreed it (none the
+/// first time). The Mac merges the two with its own, so changes on either side are kept.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DictionarySync {
+    pub current: Dictionary,
+    #[serde(default)]
+    pub base: Option<Dictionary>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NoteChangesRequest {
     /// The `cursor` from the last answer, or 0 the first time.
@@ -329,6 +355,9 @@ pub struct NoteChangesRequest {
     /// Also send notes recorded on the Mac (text only).
     #[serde(default)]
     pub include_mac_notes: bool,
+    /// The phone's Dictionary, to merge with the Mac's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dictionary: Option<DictionarySync>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -342,6 +371,10 @@ pub struct NoteChangesResponse {
     /// The Mac's courses, for filing a recording as a lesson.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub courses: Vec<CourseInfo>,
+    /// The merged Dictionary the phone should keep, when it sent its own and the Mac app has
+    /// published one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dictionary: Option<Dictionary>,
 }
 
 /// Note ids (the Mac's session ids) and clip ids that may appear in a path.

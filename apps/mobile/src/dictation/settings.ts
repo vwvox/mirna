@@ -89,6 +89,7 @@ export async function syncDictation(
         choices,
         mainLanguage: preferences.ai_language,
         terms: preferences.personalization_dictionary_terms,
+        replacements: preferences.personalization_dictionary_replacements,
         settingsUrl: Linking.createURL("/settings/dictation"),
         historyUrl: Linking.createURL("/dictations"),
         speech,

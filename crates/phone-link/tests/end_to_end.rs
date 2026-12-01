@@ -6,7 +6,8 @@ use std::time::Duration;
 use bytes::Bytes;
 use phone_link::client::{Client, MacTarget};
 use phone_link::protocol::{
-    CompleteRequest, NoteJob, NoteSnapshot, NoteTranscript, RecordingMeta, RecordingState,
+    CompleteRequest, Dictionary, DictionaryReplacement, DictionarySync, NoteChangesRequest,
+    NoteJob, NoteSnapshot, NoteTranscript, RecordingMeta, RecordingState,
 };
 use phone_link::server::{PhoneLinkServer, ServerEvent, StatusUpdate};
 use phone_link::{Error, Identity};
@@ -891,4 +892,119 @@ async fn a_recording_waiting_on_the_mac_can_be_made_a_lesson() {
         }),
     };
     assert_eq!(conflict(client.note_job(id, &bad).await), "400 invalid_job");
+}
+
+fn dictionary(terms: &[&str], replacements: &[(&str, &str)]) -> Dictionary {
+    Dictionary {
+        terms: terms.iter().map(|term| term.to_string()).collect(),
+        replacements: replacements
+            .iter()
+            .map(|(from, to)| DictionaryReplacement {
+                from: from.to_string(),
+                to: to.to_string(),
+            })
+            .collect(),
+    }
+}
+
+async fn sync_dictionary(
+    client: &Client,
+    current: &Dictionary,
+    base: Option<&Dictionary>,
+) -> Option<Dictionary> {
+    client
+        .note_changes_with(&NoteChangesRequest {
+            since: 0,
+            include_mac_notes: false,
+            dictionary: Some(DictionarySync {
+                current: current.clone(),
+                base: base.cloned(),
+            }),
+        })
+        .await
+        .unwrap()
+        .dictionary
+}
+
+#[tokio::test]
+async fn the_dictionary_stays_the_same_on_the_mac_and_its_phones() {
+    let mac = start_mac().await;
+    mac.server.set_notes_refresh_wait(Duration::ZERO);
+    let phone = paired_phone(&mac, "Pixel").await;
+    let tablet = paired_phone(&mac, "Tablet").await;
+    let has_changed_event = |mac: &Mac| {
+        mac.events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|event| matches!(event, ServerEvent::DictionaryChanged))
+    };
+
+    // Before the Mac app publishes one, there's nothing to merge with.
+    let on_phone = dictionary(&["Vini"], &[]);
+    assert_eq!(sync_dictionary(&phone, &on_phone, None).await, None);
+    // Without a Dictionary in the request, none comes back.
+    assert_eq!(phone.note_changes(0, false).await.unwrap().dictionary, None);
+
+    let on_mac = dictionary(&["Werneck"], &[("my email", "v@example.com")]);
+    assert_eq!(mac.server.sync_dictionary(on_mac.clone()).unwrap(), None);
+
+    // The first sync keeps everything from both.
+    let both = dictionary(&["Werneck", "Vini"], &[("my email", "v@example.com")]);
+    let phone_base = sync_dictionary(&phone, &on_phone, None).await.unwrap();
+    assert_eq!(phone_base, both);
+    assert!(has_changed_event(&mac));
+    // The Mac app takes the phone's term in, with what it changed meanwhile.
+    let mac_now = dictionary(&["Werneck", "PostHog"], &[("my email", "v@example.com")]);
+    let mac_base = mac.server.sync_dictionary(mac_now).unwrap().unwrap();
+    assert_eq!(
+        mac_base,
+        dictionary(
+            &["Werneck", "PostHog", "Vini"],
+            &[("my email", "v@example.com")]
+        )
+    );
+    // Taken in once: publishing it again brings nothing new.
+    assert_eq!(mac.server.sync_dictionary(mac_base.clone()).unwrap(), None);
+
+    // The phone removes the replacement and adds a term; another phone adds its own.
+    let edited = dictionary(&["Werneck", "Vini", "Mirna"], &[]);
+    let phone_base = sync_dictionary(&phone, &edited, Some(&phone_base))
+        .await
+        .unwrap();
+    assert_eq!(
+        phone_base,
+        dictionary(&["Werneck", "PostHog", "Vini", "Mirna"], &[])
+    );
+    let tablet_base = sync_dictionary(&tablet, &dictionary(&["Supabase"], &[]), None)
+        .await
+        .unwrap();
+    assert_eq!(
+        tablet_base,
+        dictionary(&["Werneck", "PostHog", "Vini", "Mirna", "Supabase"], &[])
+    );
+    // The Mac app, which hasn't taken either in yet, gets both.
+    assert_eq!(
+        mac.server.sync_dictionary(mac_base).unwrap(),
+        Some(tablet_base.clone())
+    );
+    // And the first phone hears of the tablet's term next time.
+    assert_eq!(
+        sync_dictionary(&phone, &phone_base, Some(&phone_base)).await,
+        Some(tablet_base.clone())
+    );
+
+    // A phone's change the Mac app hasn't taken in yet survives a restart.
+    let with_glor = dictionary(
+        &["Werneck", "PostHog", "Vini", "Mirna", "Supabase", "Glór"],
+        &[],
+    );
+    sync_dictionary(&phone, &with_glor, Some(&tablet_base))
+        .await
+        .unwrap();
+    let reopened = PhoneLinkServer::open(mac._dir.path(), "Test Mac").unwrap();
+    assert_eq!(
+        reopened.sync_dictionary(tablet_base).unwrap(),
+        Some(with_glor)
+    );
 }

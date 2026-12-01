@@ -152,6 +152,19 @@ async exportWalkReview(sessionId: string, audioPath: string, walkId: string, int
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * Publishes this Mac's Dictionary for phones. When phones changed it since
+ * the last call, returns the one to keep instead: this one with their
+ * changes.
+ */
+async syncDictionary(dictionary: PhoneDictionary) : Promise<Result<PhoneDictionary | null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("plugin:phone-link|sync_dictionary", { dictionary }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 }
 }
 
@@ -223,6 +236,10 @@ uri: string;
  * The QR code as an SVG document.
  */
 qr_svg: string; expires_in_secs: number; mac_name: string; addresses: string[]; port: number }
+/**
+ * The Dictionary: terms to spell right and phrases to swap.
+ */
+export type PhoneDictionary = { terms: string[]; replacements: PhoneReplacement[] }
 export type PhoneLinkEvent = { type: "phonePaired"; name: string } | { type: "recordingReceived"; id: string } | 
 /**
  * A phone asked what changed: publish fresh copies of its notes, and of
@@ -233,12 +250,17 @@ export type PhoneLinkEvent = { type: "phonePaired"; name: string } | { type: "re
  * A phone sent reviews it played of a lesson: count them
  * (`list_reviews`), then `remove_review` each.
  */
-{ type: "reviewsReceived"; session_id: string }
+{ type: "reviewsReceived"; session_id: string } | 
+/**
+ * A phone changed the Dictionary: `sync_dictionary` takes it in.
+ */
+{ type: "dictionaryChanged" }
 export type PhoneLinkStatus = { 
 /**
  * Whether the Mac is listening for its phones right now.
  */
 listening: boolean; port: number | null; mac_name: string; addresses: string[]; error: string | null }
+export type PhoneReplacement = { from: string; to: string }
 /**
  * A review played on a phone, waiting to be counted.
  */

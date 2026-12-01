@@ -15,14 +15,19 @@
 //! sheet, a review plan using every kind of piece, and short tone clips. One
 //! lesson "recorded on the Mac" is always published. Reviews the phone sends
 //! are printed (REVIEW …) and counted in the next publish.
+//!
+//! Dictionary: the stub's own is `<state-dir>/mac-dictionary.json` (a sample
+//! the first time; edit it to pretend it changed on the Mac). It is published
+//! whenever the phone asks what changed, and a phone's changes are taken into
+//! that file and printed (DICTIONARY …).
 
 use std::collections::HashMap;
 use std::path::Path;
 use std::time::Duration;
 
 use phone_link::protocol::{
-    ClipInfo, CourseInfo, LessonTag, NoteJob, NoteLesson, NoteSnapshot, NoteTranscript,
-    ReviewSummary,
+    ClipInfo, CourseInfo, Dictionary, DictionaryReplacement, LessonTag, NoteJob, NoteLesson,
+    NoteSnapshot, NoteTranscript, ReviewSummary,
 };
 use phone_link::server::{PhoneLinkServer, ServerEvent, StatusUpdate};
 
@@ -494,6 +499,28 @@ fn publish_all(server: &PhoneLinkServer, dir: &str, include_mac_notes: bool, les
     println!("PUBLISHED {changed} changed (mac notes asked: {include_mac_notes})");
 }
 
+/// Publishes the stub's Dictionary, as the Mac app does, and keeps the
+/// phones' changes in it.
+fn sync_dictionary(server: &PhoneLinkServer, dir: &str) {
+    let path = Path::new(dir).join("mac-dictionary.json");
+    let mine: Dictionary = std::fs::read(&path)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_else(|| Dictionary {
+            terms: vec!["Werneck".into(), "PostHog".into()],
+            replacements: vec![DictionaryReplacement {
+                from: "my email".into(),
+                to: "vini@example.com".into(),
+            }],
+        });
+    let from_phones = server.sync_dictionary(mine.clone()).unwrap();
+    if from_phones.is_some() || !path.exists() {
+        let kept = from_phones.unwrap_or(mine);
+        std::fs::write(&path, serde_json::to_vec_pretty(&kept).unwrap()).unwrap();
+        println!("DICTIONARY {}", serde_json::to_string(&kept).unwrap());
+    }
+}
+
 /// Counts a review the phone sent, as the Mac app would, for the next publish.
 fn count_review(lessons: &mut Lessons, session_id: &str, run_json: &str) {
     let Ok(run) = serde_json::from_str::<serde_json::Value>(run_json) else {
@@ -539,6 +566,7 @@ async fn main() {
         let _ = tx.send(event);
     });
     server.publish_courses(courses()).unwrap();
+    sync_dictionary(&server, &dir);
     let mut lessons = Lessons::default();
     let offer = server.begin_pairing(addresses, port, Duration::from_secs(3600));
     println!("PAIRING {}", offer.to_uri());
@@ -558,8 +586,10 @@ async fn main() {
                 publish_all(&server, &dir, false, &lessons);
             }
             ServerEvent::NotesRequested { include_mac_notes } => {
+                sync_dictionary(&server, &dir);
                 publish_all(&server, &dir, include_mac_notes, &lessons)
             }
+            ServerEvent::DictionaryChanged => sync_dictionary(&server, &dir),
             ServerEvent::RecordingReceived { id } => {
                 let item = server
                     .inbox()

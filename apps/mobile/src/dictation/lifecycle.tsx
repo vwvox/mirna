@@ -7,7 +7,8 @@ import { syncDictation } from "./settings";
 
 /**
  * Keeps the dictation service in step with the app: its language follows the main language and
- * its dictionary follows Settings › Dictionary, so the bubble spells new terms right away.
+ * its dictionary follows Settings › Dictionary (and the Mac's, once synced), so the bubble spells
+ * new terms and makes new replacements right away.
  */
 export function DictationLifecycle({
   accountUserId,
@@ -16,10 +17,13 @@ export function DictationLifecycle({
 }) {
   const preferences = usePreferences();
   const language = preferences.ai_language;
-  const terms = preferences.personalization_dictionary_terms.join("\n");
+  const dictionary = JSON.stringify([
+    preferences.personalization_dictionary_terms,
+    preferences.personalization_dictionary_replacements,
+  ]);
   useEffect(() => {
     if (Platform.OS !== "android") return;
     void syncDictation(accountUserId);
-  }, [accountUserId, language, terms]);
+  }, [accountUserId, language, dictionary]);
   return null;
 }

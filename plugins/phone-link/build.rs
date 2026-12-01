@@ -14,6 +14,7 @@ const COMMANDS: &[&str] = &[
     "list_reviews",
     "remove_review",
     "export_walk_review",
+    "sync_dictionary",
 ];
 
 fn main() {

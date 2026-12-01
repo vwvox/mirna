@@ -223,6 +223,23 @@ export function setSettingValues(values: SettingValues): Promise<void> {
   );
 }
 
+/**
+ * Reads the stored settings, lets `decide` (which may wait on something else)
+ * pick new values, and writes them, with no other settings write in between.
+ * Nothing is written when it returns null.
+ */
+export function updateSettingValuesWith(
+  decide: (stored: StoredSettingValues) => Promise<SettingValues | null>,
+): Promise<void> {
+  return enqueueDatabaseWrite("app-settings", async () => {
+    const values = await decide(await getStoredSettingValues());
+    if (values && Object.keys(values).length > 0) {
+      cancelPendingSttSelection(values);
+      await persistSettingValues(values);
+    }
+  });
+}
+
 export function setDownloadedSttSelection(selection: {
   provider: string;
   model: LocalModel;

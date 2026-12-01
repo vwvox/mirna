@@ -29,6 +29,11 @@ where the cursor is.
 - Providers are called directly with the person's own keys (`Providers.kt`): OpenAI-style
   `/audio/transcriptions` (Groq, OpenAI, Mistral, Together, custom), Deepgram and ElevenLabs for
   speech; OpenAI-style chat, Anthropic and Gemini for polish. DeepSeek is asked not to think.
+- The Dictionary (Settings › Dictionary, kept the same as the Mac's through the note sync) goes to
+  the speech provider as hints: Deepgram key terms, the OpenAI-style `prompt` (not Mistral), and
+  ElevenLabs `keyterms` (Scribe v2 and later, 100 at most; ElevenLabs charges about 20% more for
+  them, and a refusal retries once without them). Cleanup is told to spell the terms as listed,
+  and `dictation-core` applies the replacements whether cleanup is on or not.
 - The app (`src/dictation/`) keeps the choices in the `mirna_dictation` app setting and hands them
   to the service with `configure` on launch and after every change. Keys stay in the app's secure
   store and are copied into a keystore-encrypted slot for the service. Choosing a provider here

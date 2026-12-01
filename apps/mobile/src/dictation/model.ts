@@ -170,6 +170,7 @@ export function nativeDictationConfig({
   choices,
   mainLanguage,
   terms,
+  replacements,
   settingsUrl,
   historyUrl,
   speech,
@@ -178,6 +179,7 @@ export function nativeDictationConfig({
   choices: DictationChoices;
   mainLanguage: string;
   terms: readonly string[];
+  replacements: readonly { from: string; to: string }[];
   settingsUrl: string;
   historyUrl: string;
   speech: ResolvedEndpoint | null;
@@ -191,6 +193,7 @@ export function nativeDictationConfig({
     bubble: choices.bubble,
     language: choices.language || mainLanguage || "en",
     terms: [...terms],
+    replacements: replacements.map(({ from, to }) => ({ from, to })),
     cleanup: choices.cleanup,
     voiceEdit: choices.voiceEdit,
     styles: choices.styles,

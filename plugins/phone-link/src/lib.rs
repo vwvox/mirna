@@ -33,6 +33,9 @@ pub enum PhoneLinkEvent {
     /// (`list_reviews`), then `remove_review` each.
     #[serde(rename = "reviewsReceived")]
     ReviewsReceived { session_id: String },
+    /// A phone changed the Dictionary: `sync_dictionary` takes it in.
+    #[serde(rename = "dictionaryChanged")]
+    DictionaryChanged,
 }
 
 fn make_specta_builder<R: tauri::Runtime>() -> tauri_specta::Builder<R> {
@@ -54,6 +57,7 @@ fn make_specta_builder<R: tauri::Runtime>() -> tauri_specta::Builder<R> {
             commands::list_reviews::<tauri::Wry>,
             commands::remove_review::<tauri::Wry>,
             commands::export_walk_review::<tauri::Wry>,
+            commands::sync_dictionary::<tauri::Wry>,
         ])
         .events(tauri_specta::collect_events![PhoneLinkEvent])
         .error_handling(tauri_specta::ErrorHandlingMode::Result)
@@ -99,6 +103,7 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
                         ServerEvent::ReviewsReceived { session_id } => {
                             PhoneLinkEvent::ReviewsReceived { session_id }
                         }
+                        ServerEvent::DictionaryChanged => PhoneLinkEvent::DictionaryChanged,
                     };
                     let _ = event.emit(&handle);
                 });

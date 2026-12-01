@@ -20,6 +20,7 @@ import {
 } from "@/settings/fields";
 import { LANGUAGE_CODES, languageName } from "@/settings/languages";
 import { usePreferences } from "@/settings/preferences";
+import { dictionarySummary } from "@/settings/preferences-model";
 import { providersFor } from "@/settings/providers-model";
 import { useColors } from "@/settings/theme-provider";
 
@@ -239,9 +240,7 @@ export function DictationSettings() {
         <SettingsRow
           title="Dictionary"
           value={
-            preferences.personalization_dictionary_terms.length > 0
-              ? `${preferences.personalization_dictionary_terms.length} terms`
-              : "Names and terms to spell right"
+            dictionarySummary(preferences) ?? "Names and terms to spell right"
           }
           onPress={() => router.push("/settings/dictionary")}
         />

@@ -35,14 +35,17 @@ object SpeechToText {
           ?: throw ProviderFailure(FailureKind.Failed)
       }
       "elevenlabs" -> {
-        val form =
-          Multipart()
-            .field("model_id", endpoint.model.ifEmpty { "scribe_v2" })
-            .field("language_code", lang)
-            .field("tag_audio_events", "false")
-            .file("file", "dictation.wav", "audio/wav", wav)
-        val reply =
-          Http.post(
+        val model = endpoint.model.ifEmpty { "scribe_v2" }
+        val keyterms = elevenLabsKeyterms(model, terms)
+        fun send(hints: List<String>): JSONObject {
+          val form =
+            Multipart()
+              .field("model_id", model)
+              .field("language_code", lang)
+              .field("tag_audio_events", "false")
+          hints.forEach { form.field("keyterms", it) }
+          form.file("file", "dictation.wav", "audio/wav", wav)
+          return Http.post(
             "${endpoint.baseUrl}/v1/speech-to-text",
             mapOf("xi-api-key" to endpoint.apiKey),
             form.contentType,
@@ -50,6 +53,20 @@ object SpeechToText {
             timeout,
             cancel,
           )
+        }
+        val reply =
+          try {
+            send(keyterms)
+          } catch (failure: ProviderFailure) {
+            // A term ElevenLabs won't take shouldn't cost the dictation: the words matter more.
+            if (keyterms.isEmpty() || failure.status !in setOf(400, 422)) throw failure
+            DictationLog.event(
+              "dictation_keyterms_refused",
+              mapOf("provider" to "elevenlabs", "status" to failure.status, "terms" to keyterms.size),
+              "warning",
+            )
+            send(emptyList())
+          }
         reply.optString("text", "")
       }
       else -> {
@@ -76,6 +93,24 @@ object SpeechToText {
         reply.optString("text", "")
       }
     }.trim()
+  }
+
+  /**
+   * The Dictionary terms ElevenLabs takes as key terms: Scribe v2 and later, at most 50 characters
+   * and 5 words each, without the characters it refuses. Kept to 100, past which it bills every
+   * request as at least 20 seconds. Key terms add about a fifth to the transcription price.
+   */
+  fun elevenLabsKeyterms(model: String, terms: List<String>): List<String> {
+    if (model.startsWith("scribe_v1")) return emptyList()
+    return terms
+      .map { it.trim() }
+      .filter { term ->
+        term.isNotEmpty() &&
+          term.length <= 50 &&
+          term.split(Regex("\\s+")).size <= 5 &&
+          term.none { it in "<>{}[]\\" }
+      }
+      .take(100)
   }
 
   /** Deepgram's options, the same for an upload and a live stream. */

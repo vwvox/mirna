@@ -261,6 +261,9 @@ struct NoteChangesCall {
     since: u64,
     #[serde(default)]
     include_mac_notes: bool,
+    /// The phone's Dictionary, to merge with the Mac's.
+    #[serde(default)]
+    dictionary: Option<anlg_phone_link::protocol::DictionarySync>,
 }
 
 #[derive(Serialize)]
@@ -269,6 +272,8 @@ struct NoteChangesReply {
     cursor: u64,
     more: bool,
     courses: Vec<anlg_phone_link::protocol::CourseInfo>,
+    /// The merged Dictionary to keep; none from a Mac that doesn't sync one.
+    dictionary: Option<anlg_phone_link::protocol::Dictionary>,
     working_host: Option<String>,
 }
 
@@ -279,13 +284,18 @@ pub async fn phone_link_note_changes(request_json: String) -> Result<String, Pho
     let request: NoteChangesCall = from_json(&request_json)?;
     let client = request.connection.client()?;
     let changes = client
-        .note_changes(request.since, request.include_mac_notes)
+        .note_changes_with(&anlg_phone_link::protocol::NoteChangesRequest {
+            since: request.since,
+            include_mac_notes: request.include_mac_notes,
+            dictionary: request.dictionary,
+        })
         .await?;
     to_json(&NoteChangesReply {
         notes: changes.notes,
         cursor: changes.cursor,
         more: changes.more,
         courses: changes.courses,
+        dictionary: changes.dictionary,
         working_host: client.working_host(),
     })
 }

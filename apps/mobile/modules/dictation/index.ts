@@ -38,6 +38,8 @@ export type NativeDictationConfig = {
   bubble: boolean;
   language: string;
   terms: string[];
+  /** Phrases said and what to type in their place, from Settings › Dictionary. */
+  replacements: { from: string; to: string }[];
   cleanup: boolean;
   voiceEdit: boolean;
   styles: Record<"personal" | "work" | "email" | "other", string>;

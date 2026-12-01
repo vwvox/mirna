@@ -35,6 +35,12 @@ import {
 import * as bridge from "./bridge";
 import { LinkError, type NoteJob, type RemoteStatus } from "./bridge";
 import {
+  type Dictionary,
+  type DictionarySync,
+  dictionaryToSend,
+  keepMergedDictionary,
+} from "./dictionary";
+import {
   downloadLessonClips,
   loadLessonTag,
   markLessonTagSent,
@@ -571,8 +577,18 @@ async function pullNoteChanges(
   let cursor = await loadNotesCursor(mac.mac_id, includeMacNotes);
   const result: PullResult = { updated: 0, failed: 0, error: null };
   let courses: CourseInfo[] | undefined;
+  // The Dictionary goes with the first page; the Mac merges it with its own.
+  const dictionary = await dictionaryToSend(mac.mac_id).catch(() => null);
   for (let page = 0; page < 20; page += 1) {
-    const reply = await bridge.noteChanges(connection, cursor, includeMacNotes);
+    const reply = await bridge.noteChanges(
+      connection,
+      cursor,
+      includeMacNotes,
+      page === 0 ? dictionary : null,
+    );
+    if (page === 0 && dictionary && reply.dictionary) {
+      await keepDictionary(mac.mac_id, dictionary, reply.dictionary);
+    }
     // Every answer lists the Mac's courses (a Mac without lessons, none).
     courses = reply.courses ?? courses;
     for (const note of reply.notes) {
@@ -591,6 +607,25 @@ async function pullNoteChanges(
   }
   if (courses) await saveMacCourses(courses);
   return result;
+}
+
+/** Keeps the Dictionary the Mac merged; a failure here never stops the note sync. */
+async function keepDictionary(
+  macId: string,
+  sent: DictionarySync,
+  merged: Dictionary,
+) {
+  try {
+    const changed = await keepMergedDictionary(macId, sent, merged);
+    logDiagnostic("mac_dictionary_synced", {
+      changed,
+      terms: merged.terms.length,
+      replacements: merged.replacements.length,
+    });
+  } catch (error) {
+    console.warn("[mac-link] dictionary not kept", error);
+    logDiagnosticError("mac_dictionary_failed", error, {}, "warning");
+  }
 }
 
 /** Moves a recording along; returns whether the Mac just finished it. */

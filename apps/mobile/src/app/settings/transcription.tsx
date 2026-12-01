@@ -10,6 +10,7 @@ import { FieldGroup } from "@/settings/field-group";
 import { Picker, Text } from "@/settings/fields";
 import { LANGUAGE_CODES, languageName } from "@/settings/languages";
 import { usePreferenceMutation, usePreferences } from "@/settings/preferences";
+import { dictionarySummary } from "@/settings/preferences-model";
 
 export default function TranscriptionSettings() {
   const router = useRouter();
@@ -46,11 +47,7 @@ export default function TranscriptionSettings() {
         />
         <SettingsRow
           title="Dictionary"
-          value={
-            preferences.personalization_dictionary_terms.length > 0
-              ? `${preferences.personalization_dictionary_terms.length} terms`
-              : undefined
-          }
+          value={dictionarySummary(preferences) ?? undefined}
           onPress={() => router.push("/settings/dictionary")}
         />
         <FieldGroup.SectionFooter>

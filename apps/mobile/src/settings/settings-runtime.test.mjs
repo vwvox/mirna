@@ -9,7 +9,10 @@ import { AppLockController } from "./app-lock-model.ts";
 import { languageName } from "./languages.ts";
 import {
   DEFAULT_PREFERENCES,
+  canAddReplacement,
+  dictionarySummary,
   parsePreferences,
+  serializePreference,
   normalizeDictionary,
 } from "./preferences-model.ts";
 import {
@@ -377,6 +380,60 @@ test("desktop list encoding and malformed preferences preserve usable defaults",
     ["Anarlog", "Two words"],
   );
   assert.equal(languageName("ko"), "Korean");
+});
+
+test("dictionary replacements read the Mac's encoding and keep each spoken phrase once", async () => {
+  const preferences = parsePreferences([
+    {
+      id: "personalization_dictionary_replacements",
+      value_json: JSON.stringify(
+        JSON.stringify([
+          { from: " my email ", to: " vini@example.com " },
+          { from: "MY  EMAIL", to: "other@example.com" },
+          { from: "", to: "nothing said" },
+          { from: "blank", to: "" },
+          { from: "brb", to: "be right back" },
+          "garbage",
+        ]),
+      ),
+      source_rank: 0,
+    },
+  ]);
+  assert.deepEqual(preferences.personalization_dictionary_replacements, [
+    { from: "my email", to: "vini@example.com" },
+    { from: "brb", to: "be right back" },
+  ]);
+  assert.deepEqual(
+    parsePreferences([
+      {
+        id: "personalization_dictionary_replacements",
+        value_json: "{broken",
+        source_rank: 0,
+      },
+    ]).personalization_dictionary_replacements,
+    [],
+  );
+  assert.deepEqual(normalizeDictionary(["A", "Vi"]), ["Vi"]);
+  const listed = [{ from: "my email", to: "vini@example.com" }];
+  assert.equal(dictionarySummary(DEFAULT_PREFERENCES), null);
+  assert.equal(
+    dictionarySummary({
+      ...DEFAULT_PREFERENCES,
+      personalization_dictionary_terms: ["Vini"],
+      personalization_dictionary_replacements: [...listed, listed[0]],
+    }),
+    "1 term · 2 replacements",
+  );
+  assert.equal(canAddReplacement(listed, "brb", "be right back"), true);
+  assert.equal(canAddReplacement(listed, " My  Email ", "x@y.z"), false);
+  assert.equal(canAddReplacement(listed, "brb", "  "), false);
+  assert.equal(canAddReplacement(listed, "x".repeat(101), "y"), false);
+  assert.equal(
+    serializePreference("personalization_dictionary_replacements", [
+      { from: "brb", to: "be right back" },
+    ]),
+    JSON.stringify(JSON.stringify([{ from: "brb", to: "be right back" }])),
+  );
 });
 
 test("provider endpoints reject insecure URLs and pin credentials to known provider hosts", () => {

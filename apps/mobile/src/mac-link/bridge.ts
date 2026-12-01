@@ -19,6 +19,7 @@ import {
   phoneLinkUploadDiagnostics,
 } from "@anlg/mobile-bridge";
 
+import type { Dictionary, DictionarySync } from "./dictionary";
 import type { CourseInfo, LessonTag, RemoteNote } from "./model";
 
 export type PhoneIdentity = {
@@ -274,17 +275,23 @@ export function isUnknownRequest(error: unknown): boolean {
   return error instanceof LinkError && /answered 404\b/.test(error.message);
 }
 
-/** Text of this phone's notes that changed on the Mac since `since`. */
+/**
+ * Text of this phone's notes that changed on the Mac since `since`. With the
+ * phone's Dictionary, the answer also carries the merged one to keep.
+ */
 export function noteChanges(
   connection: Connection,
   since: number,
   includeMacNotes: boolean,
+  dictionary: DictionarySync | null = null,
 ): Promise<{
   notes: RemoteNote[];
   cursor: number;
   more: boolean;
   /** The Mac's courses; missing from a Mac that predates lessons. */
   courses?: CourseInfo[];
+  /** Missing or null from a Mac that doesn't sync the Dictionary yet. */
+  dictionary?: Dictionary | null;
   working_host: string | null;
 }> {
   return call(() =>
@@ -293,6 +300,7 @@ export function noteChanges(
         ...connection,
         since,
         include_mac_notes: includeMacNotes,
+        ...(dictionary ? { dictionary } : {}),
       }),
     ),
   );

@@ -13,6 +13,8 @@
 //! notes.json               text of the notes those recordings became, for
 //!                          the phones to download (never the audio)
 //! courses.json             the Mac's courses, for phones to file lessons in
+//! dictionary.json          the Mac's Dictionary as phones see it, and what
+//!                          the Mac app last published when phones changed it
 //! clips/<note>/<clip>.mp3  short teacher clips of lessons, written by the Mac
 //!                          app, for the phones to play in reviews
 //! reviews/<note>/<run>.json reviews played on a phone, until the Mac app
@@ -41,11 +43,12 @@ use tokio::io::AsyncWriteExt;
 use tokio::net::TcpListener;
 use tokio_rustls::TlsAcceptor;
 
+use crate::dictionary::merge as merge_dictionary;
 use crate::protocol::{
-    ChunkResponse, CompleteRequest, CourseInfo, ErrorBody, MacInfo, NoteChangesRequest,
-    NoteChangesResponse, NoteJob, NoteSnapshot, PairRequest, PairResponse, RecordingMeta,
-    RecordingState, RecordingStatus, ReviewsAccepted, ReviewsUpload, StatusesRequest,
-    is_valid_path_id, is_valid_recording_id,
+    ChunkResponse, CompleteRequest, CourseInfo, Dictionary, DictionarySync, ErrorBody, MacInfo,
+    NoteChangesRequest, NoteChangesResponse, NoteJob, NoteSnapshot, PairRequest, PairResponse,
+    RecordingMeta, RecordingState, RecordingStatus, ReviewsAccepted, ReviewsUpload,
+    StatusesRequest, is_valid_path_id, is_valid_recording_id,
 };
 use crate::{
     AUDIO_EXTENSIONS, Error, Identity, MAX_CHUNK_BYTES, MAX_DIAGNOSTICS_BYTES, MAX_RECORDING_BYTES,
@@ -87,6 +90,20 @@ pub enum ServerEvent {
     ReviewsReceived {
         session_id: String,
     },
+    /// A phone changed the Dictionary: the Mac app should call
+    /// `sync_dictionary` to take the changes in.
+    DictionaryChanged,
+}
+
+/// The Mac's Dictionary as phones see it.
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct DictionaryFile {
+    /// What the Mac app last published, with changes phones sent since.
+    served: Option<Dictionary>,
+    /// What the Mac app last published, kept while phones have changed it
+    /// and the app hasn't taken their changes in yet.
+    #[serde(default)]
+    published: Option<Dictionary>,
 }
 
 /// A review a phone played, waiting for the Mac app to count it.
@@ -194,6 +211,7 @@ struct Inner {
     notes_published: tokio::sync::Notify,
     notes_refresh_wait_ms: AtomicU64,
     courses: Mutex<Vec<CourseInfo>>,
+    dictionary: Mutex<DictionaryFile>,
 }
 
 #[derive(Clone)]
@@ -226,6 +244,10 @@ impl PhoneLinkServer {
             .ok()
             .flatten()
             .unwrap_or_default();
+        let dictionary = read_json::<DictionaryFile>(&dir.join("dictionary.json"))
+            .ok()
+            .flatten()
+            .unwrap_or_default();
         Ok(Self {
             inner: Arc::new(Inner {
                 dir,
@@ -240,8 +262,37 @@ impl PhoneLinkServer {
                 notes_published: tokio::sync::Notify::new(),
                 notes_refresh_wait_ms: AtomicU64::new(NOTES_REFRESH_WAIT.as_millis() as u64),
                 courses: Mutex::new(courses),
+                dictionary: Mutex::new(dictionary),
             }),
         })
+    }
+
+    /// Publishes the Mac app's Dictionary for phones. When phones changed it
+    /// since the last call, returns the one the app should keep instead:
+    /// `mac` with their changes.
+    pub fn sync_dictionary(&self, mac: Dictionary) -> Result<Option<Dictionary>, Error> {
+        let mac = mac.normalized();
+        let mut file = self
+            .inner
+            .dictionary
+            .lock()
+            .map_err(|_| Error::Io("dictionary lock poisoned".into()))?;
+        let from_phones = match (&file.published, &file.served) {
+            (Some(published), Some(served)) => {
+                Some(merge_dictionary(Some(published), &mac, served))
+            }
+            _ => None,
+        };
+        let kept = from_phones.clone().unwrap_or(mac);
+        if file.served.as_ref() != Some(&kept) || file.published.is_some() {
+            let next = DictionaryFile {
+                served: Some(kept),
+                published: None,
+            };
+            write_json(&self.inner.dir.join("dictionary.json"), &next)?;
+            *file = next;
+        }
+        Ok(from_phones)
     }
 
     /// The courses phones can file a lesson in, sent with every answer about
@@ -711,6 +762,7 @@ impl Inner {
                 cursor: since,
                 more: false,
                 courses,
+                dictionary: None,
             };
         };
         // A cursor from before notes.json was reset: start over.
@@ -735,7 +787,30 @@ impl Inner {
             cursor,
             more,
             courses,
+            dictionary: None,
         }
+    }
+
+    /// Merges a phone's Dictionary with the Mac's. Returns what the phone
+    /// should keep, or nothing while the Mac app has never published one.
+    fn merge_phone_dictionary(&self, sync: &DictionarySync) -> Option<Dictionary> {
+        let mut file = self.dictionary.lock().ok()?;
+        let served = file.served.clone()?;
+        let merged = merge_dictionary(sync.base.as_ref(), &served, &sync.current);
+        if merged != served {
+            let next = DictionaryFile {
+                published: Some(file.published.clone().unwrap_or(served)),
+                served: Some(merged.clone()),
+            };
+            if let Err(error) = write_json(&self.dir.join("dictionary.json"), &next) {
+                tracing::warn!(%error, "phone dictionary not saved");
+                return None;
+            }
+            *file = next;
+            drop(file);
+            self.emit(ServerEvent::DictionaryChanged);
+        }
+        Some(merged)
     }
 
     /// A phone sees the notes its own recordings became, lessons recorded on
@@ -1024,8 +1099,12 @@ async fn note_changes(
     } else {
         inner.emit(event);
     }
-    Json(inner.note_changes_for(&peer.fingerprint, request.since, request.include_mac_notes))
-        .into_response()
+    let mut changes =
+        inner.note_changes_for(&peer.fingerprint, request.since, request.include_mac_notes);
+    if let Some(sync) = &request.dictionary {
+        changes.dictionary = inner.merge_phone_dictionary(sync);
+    }
+    Json(changes).into_response()
 }
 
 /// One of a lesson's clips, for a review on the phone. Only clips the Mac

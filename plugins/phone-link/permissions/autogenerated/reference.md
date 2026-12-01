@@ -19,6 +19,7 @@ Default permissions for the plugin
 - `allow-list-reviews`
 - `allow-remove-review`
 - `allow-export-walk-review`
+- `allow-sync-dictionary`
 
 ## Permission Table
 
@@ -389,6 +390,32 @@ Enables the start_pairing command without any pre-configured scope.
 <td>
 
 Denies the start_pairing command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`phone-link:allow-sync-dictionary`
+
+</td>
+<td>
+
+Enables the sync_dictionary command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`phone-link:deny-sync-dictionary`
+
+</td>
+<td>
+
+Denies the sync_dictionary command without any pre-configured scope.
 
 </td>
 </tr>

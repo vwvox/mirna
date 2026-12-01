@@ -7,6 +7,7 @@ import {
 import { useMountEffect } from "@anlg/ui/hooks/use-mount-effect";
 
 import { liveQueryClient } from "~/db";
+import { syncPhoneDictionary } from "~/phone-link/dictionary";
 import {
   countPhoneReviews,
   lessonForPhone,
@@ -30,20 +31,32 @@ export function PhoneNotesPublisher() {
           });
         } else if (event.payload.type === "reviewsReceived") {
           void countReviewsAndPublish();
+        } else if (event.payload.type === "dictionaryChanged") {
+          void syncDictionary();
         }
       })
       .then((unlisten) => {
         if (cancelled) unlisten();
         else stop = unlisten;
       });
-    // Reviews a phone sent while this app was closed.
+    // Reviews and Dictionary changes a phone sent while this app was closed.
     void countReviewsAndPublish();
+    void syncDictionary();
     return () => {
       cancelled = true;
       stop?.();
     };
   });
   return null;
+}
+
+/** Publishes this Mac's Dictionary for phones and takes in their changes. */
+async function syncDictionary() {
+  try {
+    await syncPhoneDictionary();
+  } catch (error) {
+    console.error("[phone-link] could not sync the dictionary", error);
+  }
 }
 
 /** Reviews played on a phone count like ones played here; then the phones hear. */
@@ -95,6 +108,8 @@ export function publishLinkedNotes(
 type Target = LinkedNote | { recording_id: null; session_id: string };
 
 async function publish(includeMacNotes: boolean) {
+  // First, so a phone asking what changed merges with the Dictionary as it is now.
+  await syncDictionary();
   const linked = await phoneLinkCommands.listLinkedNotes();
   if (linked.status === "error") throw new Error(linked.error);
 

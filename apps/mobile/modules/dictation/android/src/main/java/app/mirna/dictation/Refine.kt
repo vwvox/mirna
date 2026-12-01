@@ -51,7 +51,10 @@ object Refine {
         .put("policy", JSONObject().put("cleanup", config.cleanup).put("voiceEdit", config.voiceEdit))
         .put("modelReady", config.polish != null)
         .put("terms", JSONArray(config.terms))
-        .put("replacements", JSONArray())
+        .put(
+          "replacements",
+          JSONArray(config.replacements.map { (from, to) -> JSONObject().put("from", from).put("to", to) }),
+        )
         .put("instructions", config.instructions.ifBlank { null } ?: JSONObject.NULL)
         .put("style", style)
         .put("before", before ?: JSONObject.NULL)

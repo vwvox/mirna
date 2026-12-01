@@ -9,6 +9,7 @@
 //!   session that the phone has already pinned to the Mac, together with the
 //!   single-use code from the same QR code.
 
+pub mod dictionary;
 mod error;
 pub mod identity;
 pub mod offer;

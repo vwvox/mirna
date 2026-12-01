@@ -116,10 +116,21 @@ impl Client {
         since: u64,
         include_mac_notes: bool,
     ) -> Result<NoteChangesResponse, Error> {
-        let body = serde_json::to_vec(&NoteChangesRequest {
+        self.note_changes_with(&NoteChangesRequest {
             since,
             include_mac_notes,
-        })?;
+            dictionary: None,
+        })
+        .await
+    }
+
+    /// [`Self::note_changes`], also merging the phone's Dictionary with the
+    /// Mac's when the request carries it.
+    pub async fn note_changes_with(
+        &self,
+        request: &NoteChangesRequest,
+    ) -> Result<NoteChangesResponse, Error> {
+        let body = serde_json::to_vec(request)?;
         self.call(Method::POST, "/v1/notes/changes", Some(body.into()))
             .await
     }

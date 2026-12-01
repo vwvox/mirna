@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use anlg_phone_link::protocol::{
-    ClipInfo, CourseInfo, LessonTag, NoteJob, NoteLesson, NoteSnapshot, NoteTranscript,
-    RecordingState, ReviewSummary, is_valid_path_id,
+    ClipInfo, CourseInfo, Dictionary, DictionaryReplacement, LessonTag, NoteJob, NoteLesson,
+    NoteSnapshot, NoteTranscript, RecordingState, ReviewSummary, is_valid_path_id,
 };
 use anlg_phone_link::server::{PhoneLinkServer, StatusUpdate};
 use serde::{Deserialize, Serialize};
@@ -233,6 +233,51 @@ pub struct ClipCut {
     pub end_ms: f64,
     /// 0 the mic, 1 the call; none mixes both.
     pub channel: Option<f64>,
+}
+
+/// The Dictionary: terms to spell right and phrases to swap.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct PhoneDictionary {
+    pub terms: Vec<String>,
+    pub replacements: Vec<PhoneReplacement>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+pub struct PhoneReplacement {
+    pub from: String,
+    pub to: String,
+}
+
+impl From<PhoneDictionary> for Dictionary {
+    fn from(dictionary: PhoneDictionary) -> Self {
+        Dictionary {
+            terms: dictionary.terms,
+            replacements: dictionary
+                .replacements
+                .into_iter()
+                .map(|r| DictionaryReplacement {
+                    from: r.from,
+                    to: r.to,
+                })
+                .collect(),
+        }
+    }
+}
+
+impl From<Dictionary> for PhoneDictionary {
+    fn from(dictionary: Dictionary) -> Self {
+        PhoneDictionary {
+            terms: dictionary.terms,
+            replacements: dictionary
+                .replacements
+                .into_iter()
+                .map(|r| PhoneReplacement {
+                    from: r.from,
+                    to: r.to,
+                })
+                .collect(),
+        }
+    }
 }
 
 /// A review played on a phone, waiting to be counted.
@@ -517,6 +562,22 @@ pub(crate) async fn publish_courses<R: tauri::Runtime>(
         .collect();
     server(&state)?
         .publish_courses(courses)
+        .map_err(|error| error.to_string())
+}
+
+/// Publishes this Mac's Dictionary for phones. When phones changed it since
+/// the last call, returns the one to keep instead: this one with their
+/// changes.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn sync_dictionary<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    dictionary: PhoneDictionary,
+) -> Result<Option<PhoneDictionary>, String> {
+    let state = state(&app);
+    server(&state)?
+        .sync_dictionary(dictionary.into())
+        .map(|kept| kept.map(PhoneDictionary::from))
         .map_err(|error| error.to_string())
 }
 

@@ -33,6 +33,8 @@ data class DictationConfig(
   /** The one language dictation listens for (the Mac's rule: never detected). */
   val language: String,
   val terms: List<String>,
+  /** Phrases said and what to type for them, from Settings › Dictionary (`{from, to}` each). */
+  val replacements: List<Pair<String, String>>,
   val cleanup: Boolean,
   val voiceEdit: Boolean,
   val styles: Map<String, String>,
@@ -52,6 +54,7 @@ data class DictationConfig(
         bubble = true,
         language = "en",
         terms = emptyList(),
+        replacements = emptyList(),
         cleanup = false,
         voiceEdit = false,
         styles = emptyMap(),
@@ -178,6 +181,7 @@ object DictationStore {
       bubble = json.optBoolean("bubble", true),
       language = json.optString("language", "en").ifEmpty { "en" },
       terms = json.optJSONArray("terms").strings(),
+      replacements = json.optJSONArray("replacements").replacements(),
       cleanup = json.optBoolean("cleanup", false),
       voiceEdit = json.optBoolean("voiceEdit", false),
       styles = styles,
@@ -226,6 +230,16 @@ object DictationStore {
     } catch (_: Throwable) {
       null
     }
+}
+
+internal fun JSONArray?.replacements(): List<Pair<String, String>> {
+  this ?: return emptyList()
+  return (0 until length()).mapNotNull { index ->
+    val entry = optJSONObject(index) ?: return@mapNotNull null
+    val from = entry.optString("from", "")
+    val to = entry.optString("to", "")
+    if (from.isBlank() || to.isEmpty()) null else from to to
+  }
 }
 
 internal fun JSONArray?.strings(): List<String> {

@@ -56,6 +56,7 @@ test("the service gets the main language unless dictation has its own", () => {
   const base = {
     mainLanguage: "en-IE",
     terms: ["Mirna"],
+    replacements: [],
     settingsUrl: "mirna://settings/dictation",
     historyUrl: "mirna://dictations",
     speech: null,
@@ -86,6 +87,7 @@ test("a provider without a key or model isn't handed to the service", () => {
       choices: DEFAULT_DICTATION,
       mainLanguage: "en",
       terms: [],
+      replacements: [],
       settingsUrl: "",
       historyUrl: "",
       speech,
@@ -95,4 +97,21 @@ test("a provider without a key or model isn't handed to the service", () => {
   assert.equal(config({ ...endpoint, apiKey: "" }), null);
   assert.equal(config({ ...endpoint, model: "" }), null);
   assert.equal(config(null), null);
+});
+
+test("the service gets the dictionary's terms and replacements", () => {
+  const config = nativeDictationConfig({
+    choices: DEFAULT_DICTATION,
+    mainLanguage: "en",
+    terms: ["Werneck", "Vini"],
+    replacements: [{ from: "my email", to: "vini@example.com" }],
+    settingsUrl: "",
+    historyUrl: "",
+    speech: null,
+    polish: null,
+  });
+  assert.deepEqual(config.terms, ["Werneck", "Vini"]);
+  assert.deepEqual(config.replacements, [
+    { from: "my email", to: "vini@example.com" },
+  ]);
 });
