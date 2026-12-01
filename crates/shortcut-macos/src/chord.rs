@@ -88,7 +88,9 @@ impl ChordTracker {
                     self.state = State::Down;
                     return input(Some(ChordInput::Down));
                 }
-                if key.key.is_some() || !modifiers.is_subset_of(self.modifiers) {
+                // Only a modifier still held taints the next press. A typed key has no
+                // release here to clear it, so it would swallow the next press.
+                if !modifiers.is_subset_of(self.modifiers) {
                     self.state = State::Dirty;
                 }
                 Tracked::default()
@@ -209,6 +211,21 @@ mod tests {
                 ChordInput::Chord
             ]
         );
+    }
+
+    #[test]
+    fn typing_before_the_press_does_not_swallow_it() {
+        let mut tracker = fn_key();
+        let got = inputs(
+            &mut tracker,
+            &[
+                key(Some(K_A), &[]),
+                up(K_A, &[]),
+                key(None, &[Modifier::Fn]),
+                key(None, &[]),
+            ],
+        );
+        assert_eq!(got, [ChordInput::Down, ChordInput::Up]);
     }
 
     #[test]
