@@ -90,6 +90,7 @@ export async function syncDictation(
         mainLanguage: preferences.ai_language,
         terms: preferences.personalization_dictionary_terms,
         settingsUrl: Linking.createURL("/settings/dictation"),
+        historyUrl: Linking.createURL("/dictations"),
         speech,
         polish,
       }),

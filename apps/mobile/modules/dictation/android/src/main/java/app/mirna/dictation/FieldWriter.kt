@@ -19,6 +19,8 @@ class Field(
   val text: String?,
   val selectionStart: Int,
   val selectionEnd: Int,
+  /** How the text was read, for the log: text, empty, hint, checked, placeholder, unsure or unknown. */
+  val reading: String,
 ) {
   val before: String?
     get() = text?.substring(0, selectionStart.coerceIn(0, text.length))
@@ -84,15 +86,70 @@ object FieldWriter {
     // An empty text box reports no text at all rather than "".
     val plainBox = node.className?.toString()?.endsWith("EditText") == true
     var text = if (showingHint) "" else node.text?.toString() ?: if (plainBox) "" else null
-    if (text != null && !showingHint && node.hintText?.toString() == text && node.textSelectionStart <= 0) text = ""
-    val length = text?.length ?: 0
+    var reading =
+      when {
+        showingHint -> "hint"
+        text == null -> "unknown"
+        text.isEmpty() -> "empty"
+        else -> "text"
+      }
     var start = node.textSelectionStart
     var end = node.textSelectionEnd
+    // A caret at the very start (or none) is where an empty field's placeholder would be.
+    if (!text.isNullOrEmpty() && !showingHint && start <= 0 && end <= 0) {
+      if (node.hintText?.toString() == text) {
+        text = ""
+        reading = "hint"
+      } else {
+        text = confirmText(node, text, start, end, plainBox)
+        reading =
+          when (text) {
+            null -> "unsure"
+            "" -> "placeholder"
+            else -> "checked"
+          }
+      }
+    }
+    if (Log.isLoggable("MirnaDictation", Log.DEBUG)) {
+      // Never the text itself: only its shape.
+      Log.d(
+        "MirnaDictation",
+        "field ${node.className} chars=${node.text?.length} hint=${node.hintText?.length} showingHint=$showingHint " +
+          "selection=${node.textSelectionStart},${node.textSelectionEnd} " +
+          "canSelect=${node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SET_SELECTION }} read=$reading",
+      )
+    }
+    val length = text?.length ?: 0
     if (start < 0 || end < 0 || start > length || end > length) {
       start = length
       end = length
     }
-    return Field(node, node.packageName?.toString() ?: "", text, minOf(start, end), maxOf(start, end))
+    return Field(node, node.packageName?.toString() ?: "", text, minOf(start, end), maxOf(start, end), reading)
+  }
+
+  /**
+   * Some apps (WhatsApp) report an empty field's placeholder ("Message") as its text without
+   * saying it's a hint, and the words then went in after it. A plain text box offers moving the
+   * caret only through text that's really there, so no caret moves on offer means it's empty
+   * underneath. When the app didn't say where the caret is, moving it to the end of what was
+   * reported (where the words would go anyway) tells the same. An unsure reading is null: the
+   * words are then pasted at the caret, which never rewrites what's in the field.
+   */
+  private fun confirmText(node: AccessibilityNodeInfo, text: String, start: Int, end: Int, plainBox: Boolean): String? {
+    if (node.actionList.none { it.id == AccessibilityNodeInfo.ACTION_SET_SELECTION }) return if (plainBox) "" else null
+    if ((start < 0 || end < 0) && !select(node, text.length)) return null
+    return text
+  }
+
+  private fun select(node: AccessibilityNodeInfo, at: Int): Boolean {
+    val args = Bundle()
+    args.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, at)
+    args.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, at)
+    return try {
+      node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, args)
+    } catch (_: Throwable) {
+      false
+    }
   }
 
   /**

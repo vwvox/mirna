@@ -16,12 +16,9 @@ object SpeechToText {
     val timeout = 45_000
     return when (endpoint.provider) {
       "deepgram" -> {
-        val query = StringBuilder("model=${enc(endpoint.model)}&smart_format=true&punctuate=true&language=${enc(lang)}")
-        val keyParam = if (endpoint.model.startsWith("nova-3")) "keyterm" else "keywords"
-        terms.take(50).forEach { query.append("&$keyParam=${enc(it)}") }
         val reply =
           Http.post(
-            "${endpoint.baseUrl}/listen?$query",
+            "${endpoint.baseUrl}/listen?${deepgramQuery(endpoint, language, terms)}",
             mapOf("Authorization" to "Token ${endpoint.apiKey}"),
             "audio/wav",
             wav,
@@ -79,6 +76,15 @@ object SpeechToText {
         reply.optString("text", "")
       }
     }.trim()
+  }
+
+  /** Deepgram's options, the same for an upload and a live stream. */
+  fun deepgramQuery(endpoint: Endpoint, language: String, terms: List<String>): String {
+    val lang = language.substringBefore('-').lowercase()
+    val query = StringBuilder("model=${enc(endpoint.model)}&smart_format=true&punctuate=true&language=${enc(lang)}")
+    val keyParam = if (endpoint.model.startsWith("nova-3")) "keyterm" else "keywords"
+    terms.take(50).forEach { query.append("&$keyParam=${enc(it)}") }
+    return query.toString()
   }
 
   private fun enc(value: String) = java.net.URLEncoder.encode(value, "UTF-8")

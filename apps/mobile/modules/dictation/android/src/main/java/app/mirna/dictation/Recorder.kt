@@ -26,7 +26,12 @@ private const val FRAME_SAMPLES = SAMPLE_RATE / 50 // 20 ms
  * external files folder, the file is played in real time instead of the microphone, so dictation
  * can be tested end to end without anyone speaking. Real phones always use the microphone.
  */
-class Recorder(private val context: Context, private val onLevel: (Float) -> Unit) {
+class Recorder(
+  private val context: Context,
+  private val onLevel: (Float) -> Unit,
+  /** Each 20 ms of audio as it's heard, for streaming it. */
+  private val onAudio: ((ByteArray) -> Unit)? = null,
+) {
   private val pcm = ByteArrayOutputStream(SAMPLE_RATE * 2 * 30)
   @Volatile private var running = false
   private var thread: Thread? = null
@@ -152,6 +157,7 @@ class Recorder(private val context: Context, private val onLevel: (Float) -> Uni
       sum += (s * s).toDouble()
     }
     synchronized(pcm) { pcm.write(scratch, 0, count * 2) }
+    onAudio?.invoke(scratch.copyOf(count * 2))
     val rms = sqrt(sum / count) / 32768.0
     // -55 dBFS (quiet room) to -10 dBFS (close, loud speech) mapped to 0–1.
     val db = if (rms > 0) 20 * log10(rms) else -100.0

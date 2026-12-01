@@ -1,8 +1,9 @@
 # Dictation (Android)
 
 Type with your voice in any app, like the Mac's fn dictation. A small bubble sits above the
-keyboard whenever a text field has focus: tap it to talk hands-free (tap again or Done to finish),
-or hold it and let go to finish. The words are transcribed, tidied with the Mac's rules and typed
+keyboard whenever a text field has focus: tap it to talk (tap again or Done to finish). Touch and
+hold it to open the last 25 dictations (`Recent`, shown by `src/dictation/history-screen.tsx`),
+each with Copy and Delete. Drag it to move it. The words are transcribed, tidied with the Mac's rules and typed
 where the cursor is.
 
 ## How it works
@@ -20,6 +21,11 @@ where the cursor is.
 - `FieldWriter` fits the words at the caret with the Mac's spacing and casing rules, writes them
   with `ACTION_SET_TEXT` into plain text boxes (and waits up to 0.6 s for Compose apps to show
   them), and pastes into anything else. If the field is gone, the words go on the clipboard.
+- With Deepgram, `LiveTranscription` streams the audio over a WebSocket (`WebSocket.kt`, wss only)
+  while the person speaks, so after they stop only the last moment is left to transcribe. If the
+  stream fails or runs more than 5 s late, the recording is uploaded as before. While they speak,
+  `Http.warm` also opens the connection to the polish provider (and to the speech provider when it
+  doesn't stream), so no connection setup happens after they stop.
 - Providers are called directly with the person's own keys (`Providers.kt`): OpenAI-style
   `/audio/transcriptions` (Groq, OpenAI, Mistral, Together, custom), Deepgram and ElevenLabs for
   speech; OpenAI-style chat, Anthropic and Gemini for polish. DeepSeek is asked not to think.

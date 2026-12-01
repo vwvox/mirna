@@ -10,6 +10,14 @@ const nativeIcons = {
     ios: "xmark",
     android: import("@expo/material-symbols/close.xml"),
   }),
+  copy: Icon.select({
+    ios: "doc.on.doc",
+    android: import("@expo/material-symbols/content_copy.xml"),
+  }),
+  delete: Icon.select({
+    ios: "trash",
+    android: import("@expo/material-symbols/delete.xml"),
+  }),
   import: Icon.select({
     ios: "square.and.arrow.down",
     android: import("@expo/material-symbols/audio_file.xml"),

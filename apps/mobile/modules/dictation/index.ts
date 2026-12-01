@@ -7,6 +7,7 @@ declare class MirnaDictationModule extends NativeModule {
   openAppInfo(): boolean;
   recent(): string;
   clearRecent(): void;
+  deleteRecent(at: number): void;
   copy(text: string): boolean;
 }
 
@@ -44,6 +45,7 @@ export type NativeDictationConfig = {
   haptics: boolean;
   keepRecent: boolean;
   settingsUrl: string;
+  historyUrl: string;
   speech: DictationEndpoint | null;
   polish: DictationEndpoint | null;
 };
@@ -110,6 +112,11 @@ export function clearRecentDictations() {
   } catch {
     // Nothing to clear.
   }
+}
+
+/** Deletes one dictation; [at] is its id. */
+export function deleteRecentDictation(at: number) {
+  native?.deleteRecent(at);
 }
 
 /** Copies words to the clipboard, hidden from Android's clipboard preview. */

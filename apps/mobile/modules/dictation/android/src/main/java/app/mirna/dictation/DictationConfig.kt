@@ -41,6 +41,8 @@ data class DictationConfig(
   val keepRecent: Boolean,
   /** Opens Settings › Dictation in the app, for notices that need the person there. */
   val settingsUrl: String,
+  /** Opens the person's dictation history in the app (a double-tap on the bubble). */
+  val historyUrl: String,
   val speech: Endpoint?,
   val polish: Endpoint?,
 ) {
@@ -57,6 +59,7 @@ data class DictationConfig(
         haptics = true,
         keepRecent = true,
         settingsUrl = "",
+        historyUrl = "",
         speech = null,
         polish = null,
       )
@@ -182,6 +185,7 @@ object DictationStore {
       haptics = json.optBoolean("haptics", true),
       keepRecent = json.optBoolean("keepRecent", true),
       settingsUrl = json.optString("settingsUrl", ""),
+      historyUrl = json.optString("historyUrl", ""),
       speech = endpoint("speech"),
       polish = endpoint("polish"),
     )

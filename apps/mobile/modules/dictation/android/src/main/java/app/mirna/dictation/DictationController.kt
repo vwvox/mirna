@@ -13,10 +13,12 @@ private const val MAX_DICTATION_MS = 10 * 60 * 1000L
 private const val NOTICE_MS = 6_000L
 private const val NOTICE_WITH_ACTION_MS = 10_000L
 private const val KEEP_FOR_RETRY_MS = 2 * 60 * 1000L
+/** How long to wait for the live stream's last words before uploading the recording instead. */
+private const val LIVE_FINISH_MS = 5_000L
 
 /**
  * One dictation at a time: listen, transcribe, tidy with the Mac's rules, type into the field.
- * Tap the bubble to talk hands-free (tap again or Done to finish); hold it to talk while held.
+ * Tap the bubble to talk (tap again or Done to finish); touch and hold it to see the dictations.
  */
 class DictationController(private val service: DictationService) : BubbleActions {
   private val main = Handler(Looper.getMainLooper())
@@ -24,6 +26,8 @@ class DictationController(private val service: DictationService) : BubbleActions
   val bubble = Bubble(service, this)
 
   private var recorder: Recorder? = null
+  /** The live stream to the speech provider for the dictation in progress, when it streams. */
+  @Volatile private var live: LiveTranscription? = null
   private var field: Field? = null
   private var config = DictationConfig.EMPTY
   private var operation = 0
@@ -58,20 +62,17 @@ class DictationController(private val service: DictationService) : BubbleActions
   }
 
   override fun tap() {
-    when (val state = bubble.state) {
-      BubbleState.Idle -> start(handsFree = true)
-      is BubbleState.Listening -> if (state.handsFree) finish()
+    when (bubble.state) {
+      BubbleState.Idle -> start()
+      is BubbleState.Listening -> finish()
       else -> {}
     }
   }
 
-  override fun holdStart() {
-    if (bubble.state == BubbleState.Idle) start(handsFree = false)
-  }
-
-  override fun holdEnd() {
-    val state = bubble.state
-    if (state is BubbleState.Listening && !state.handsFree) finish()
+  override fun longPress() {
+    if (bubble.state != BubbleState.Idle) return
+    DictationLog.event("dictation_history_opened")
+    open(DictationStore.load(service).historyUrl)
   }
 
   override fun cancel() {
@@ -93,6 +94,8 @@ class DictationController(private val service: DictationService) : BubbleActions
       mapOf("audio_ms" to audioMs, "silenced" to rec.silenced, "debug_input" to (Recorder.debugInput(service) != null)),
     )
     if (rec.silenced == true) {
+      live?.cancel()
+      live = null
       notice(
         "Android paused the microphone",
         "Open Mirna once, then try again. If it keeps happening, let Mirna run in the background.",
@@ -100,7 +103,7 @@ class DictationController(private val service: DictationService) : BubbleActions
       ) { openMirna() }
       return
     }
-    process(pcm, field, config)
+    process(pcm, field, config, live)
   }
 
   override fun noticeAction() {
@@ -116,7 +119,7 @@ class DictationController(private val service: DictationService) : BubbleActions
     settle()
   }
 
-  private fun start(handsFree: Boolean) {
+  private fun start() {
     config = DictationStore.load(service)
     val speech = config.speech
     if (speech == null) {
@@ -134,28 +137,40 @@ class DictationController(private val service: DictationService) : BubbleActions
     main.removeCallbacks(dropRetry)
     retry = null
     field = FieldWriter.capture(service)
-    val rec = Recorder(service) { level -> main.post { bubble.level(level) } }
+    val stream = if (LiveTranscription.supports(speech)) LiveTranscription(speech, config.language, config.terms) else null
+    val rec =
+      Recorder(
+        service,
+        onLevel = { level -> main.post { bubble.level(level) } },
+        onAudio = stream?.let { s -> { pcm: ByteArray -> s.audio(pcm) } },
+      )
     if (!rec.start()) {
       notice("The microphone didn't open", "Another app may be using it. Try again in a moment.", null, null)
       return
     }
     recorder = rec
-    bubble.show(BubbleState.Listening(handsFree, SystemClock.elapsedRealtime()))
+    stream?.start()
+    live = stream
+    // Set up the connections the words will need while the person is still speaking.
+    if (stream == null) Http.warm(speech.baseUrl)
+    config.polish?.takeIf { config.cleanup || config.voiceEdit }?.let { Http.warm(it.baseUrl) }
+    bubble.show(BubbleState.Listening(SystemClock.elapsedRealtime()))
     bubble.hapticStart()
     main.postDelayed(autoStop, MAX_DICTATION_MS)
     DictationLog.event(
       "dictation_started",
       mapOf(
-        "hands_free" to handsFree,
         "field" to (field != null),
         "readable" to (field?.text != null),
+        "field_read" to field?.reading,
         "speech" to speech.provider,
         "polish" to (if (config.cleanup) config.polish?.provider else null),
       ),
     )
   }
 
-  private fun process(pcm: ByteArray, target: Field?, config: DictationConfig) {
+  /** [stream]: the live stream that heard this recording, if any; without it the recording is uploaded. */
+  private fun process(pcm: ByteArray, target: Field?, config: DictationConfig, stream: LiveTranscription? = null) {
     val speech = config.speech ?: return settle()
     val token = Cancel()
     cancel = token
@@ -165,15 +180,30 @@ class DictationController(private val service: DictationService) : BubbleActions
       val trimmed = Speech.trim(pcm)
       if (trimmed == null) {
         // Nothing was said: no notice, as on the Mac.
+        stream?.cancel()
         DictationLog.event("dictation_no_speech", mapOf("audio_ms" to Speech.durationMs(pcm)))
         main.post { if (op == operation) settle() }
         return@execute
       }
-      val wav = Speech.wav(trimmed)
       val heardAt = SystemClock.elapsedRealtime()
+      // The live stream has heard all but the last moment; if it failed, upload as before.
+      val streamed = stream?.finish(LIVE_FINISH_MS)?.takeIf { it.isNotBlank() }
+      if (stream != null && streamed == null && !token.cancelled) {
+        DictationLog.event(
+          "dictation_live_fallback",
+          mapOf(
+            "kind" to (stream.failure?.kind?.name?.lowercase() ?: "empty"),
+            "status" to (stream.failure?.status ?: 0),
+            "connect_ms" to stream.connectMs,
+          ),
+          "warning",
+        )
+      }
+      if (token.cancelled) return@execute
+      val wav = if (streamed == null) Speech.wav(trimmed) else null
       val text =
         try {
-          SpeechToText.transcribe(speech, wav, config.language, config.terms, token)
+          streamed ?: SpeechToText.transcribe(speech, wav!!, config.language, config.terms, token)
         } catch (failure: ProviderFailure) {
           DictationLog.event(
             "dictation_failed",
@@ -192,7 +222,9 @@ class DictationController(private val service: DictationService) : BubbleActions
           "stop_to_transcript_ms" to SystemClock.elapsedRealtime() - stoppedAt,
           "request_ms" to SystemClock.elapsedRealtime() - heardAt,
           "speech_ms" to Speech.durationMs(trimmed),
-          "upload_bytes" to wav.size,
+          "streamed" to (streamed != null),
+          "connect_ms" to stream?.connectMs,
+          "upload_bytes" to (wav?.size ?: 0),
           "provider" to speech.provider,
           "empty" to text.isBlank(),
         ),
@@ -322,13 +354,17 @@ class DictationController(private val service: DictationService) : BubbleActions
     main.removeCallbacks(autoStop)
     recorder?.cancel()
     recorder = null
+    live?.cancel()
+    live = null
     cancel?.cancel()
     cancel = null
     operation++
   }
 
-  private fun openMirna() {
-    val url = DictationStore.load(service).settingsUrl
+  private fun openMirna() = open(DictationStore.load(service).settingsUrl)
+
+  /** Opens [url] in Mirna, or just opens Mirna when there's no link. */
+  private fun open(url: String) {
     val intent =
       if (url.isNotEmpty()) Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(service.packageName)
       else service.packageManager.getLaunchIntentForPackage(service.packageName)

@@ -1,3 +1,5 @@
+import "@/lib/abort-signal";
+
 import { useMutation, QueryClientProvider } from "@tanstack/react-query";
 import { type ErrorBoundaryProps, Stack, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";

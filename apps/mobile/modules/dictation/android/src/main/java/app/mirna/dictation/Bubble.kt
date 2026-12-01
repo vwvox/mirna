@@ -46,8 +46,8 @@ sealed class BubbleState {
 
   object Idle : BubbleState()
 
-  /** Hands-free (tapped) shows cancel, a clock and Done; held shows only the waveform. */
-  data class Listening(val handsFree: Boolean, val startedAt: Long) : BubbleState()
+  /** Shows cancel, the waveform, a clock and Done. */
+  data class Listening(val startedAt: Long) : BubbleState()
 
   /** [label] appears after a moment, so a quick step never changes the pill. [cloud]: words are leaving the phone now. */
   data class Working(val label: String, val cloud: Boolean) : BubbleState()
@@ -60,9 +60,8 @@ sealed class BubbleState {
 interface BubbleActions {
   fun tap()
 
-  fun holdStart()
-
-  fun holdEnd()
+  /** Touch and hold the idle bubble: open the person's dictations. */
+  fun longPress()
 
   fun cancel()
 
@@ -224,43 +223,36 @@ class Bubble(private val service: AccessibilityService, private val actions: Bub
                 setStroke(maxOf(1, dpi(0.5f)), PillColor.stroke)
               }
             alpha = 0.94f
-            contentDescription = "Dictate. Tap to start, or hold and speak."
-            addView(
-              ImageView(service).apply {
-                setImageResource(R.drawable.mirna_dictation_mic)
-                setColorFilter(PillColor.text)
-              },
-              FrameLayout.LayoutParams(dpi(22f), dpi(22f), Gravity.CENTER),
-            )
+            contentDescription = "Dictate. Tap to start; touch and hold to see your dictations."
+            // The same bars that move while listening, at rest: the bubble is the recorder.
+            addView(Waveform(service, resting = true), FrameLayout.LayoutParams(dpi(28f), dpi(24f), Gravity.CENTER))
           }
         root.addView(bubble, FrameLayout.LayoutParams(size, size))
       }
       is BubbleState.Listening -> {
-        val row = pillRow(if (next.handsFree) 4f else 16f)
-        if (next.handsFree) row.addView(circleButton(R.drawable.mirna_dictation_close, "Cancel dictation") { actions.cancel() })
+        val row = pillRow(4f)
+        row.addView(circleButton(R.drawable.mirna_dictation_close, "Cancel dictation") { actions.cancel() })
         val wave = Waveform(service)
         waveform = wave
         row.addView(wave, gap(row, LinearLayout.LayoutParams(dpi(44f), dpi(24f))))
-        if (next.handsFree) {
-          val time = text("0:00", 13f, PillColor.sage)
-          clock = time
-          row.addView(time, gap(row))
-          tick(next.startedAt)
-          val done =
-            text("Done", 13f, PillColor.surface, bold = true).apply {
-              gravity = Gravity.CENTER
-              setPadding(dpi(14f), 0, dpi(14f), 0)
-              background =
-                GradientDrawable().apply {
-                  setColor(PillColor.text)
-                  cornerRadius = dp(18f)
-                }
-              isClickable = true
-              contentDescription = "Finish dictation"
-              setOnClickListener { actions.finish() }
-            }
-          row.addView(done, gap(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dpi(36f))))
-        }
+        val time = text("0:00", 13f, PillColor.sage)
+        clock = time
+        row.addView(time, gap(row))
+        tick(next.startedAt)
+        val done =
+          text("Done", 13f, PillColor.surface, bold = true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dpi(14f), 0, dpi(14f), 0)
+            background =
+              GradientDrawable().apply {
+                setColor(PillColor.text)
+                cornerRadius = dp(18f)
+              }
+            isClickable = true
+            contentDescription = "Finish dictation"
+            setOnClickListener { actions.finish() }
+          }
+        row.addView(done, gap(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dpi(36f))))
         root.addView(row)
       }
       is BubbleState.Working -> {
@@ -399,7 +391,7 @@ class Bubble(private val service: AccessibilityService, private val actions: Bub
   fun hapticStop() =
     haptic(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY)
 
-  /** Tap to start or stop, hold to talk, drag to move (only while idle). */
+  /** Tap to start or stop; touch and hold for the dictations; drag to move (only while idle). */
   private inner class Touch : View.OnTouchListener {
     private val slop = ViewConfiguration.get(service).scaledTouchSlop
     private var downX = 0f
@@ -407,8 +399,8 @@ class Bubble(private val service: AccessibilityService, private val actions: Bub
     private var startX = 0
     private var startY = 0
     private var dragging = false
-    private var holding = false
-    private var hold: Runnable? = null
+    private var pressed = false
+    private var press: Runnable? = null
 
     override fun onTouch(view: View, event: MotionEvent): Boolean {
       when (event.actionMasked) {
@@ -418,23 +410,24 @@ class Bubble(private val service: AccessibilityService, private val actions: Bub
           startX = params.x
           startY = params.y
           dragging = false
-          holding = false
+          pressed = false
           if (state == BubbleState.Idle) {
             val runnable = Runnable {
-              holding = true
-              actions.holdStart()
+              pressed = true
+              haptic(HapticFeedbackConstants.LONG_PRESS)
+              actions.longPress()
             }
-            hold = runnable
-            handler.postDelayed(runnable, 300)
+            press = runnable
+            handler.postDelayed(runnable, ViewConfiguration.getLongPressTimeout().toLong())
           }
           return true
         }
         MotionEvent.ACTION_MOVE -> {
           val dx = event.rawX - downX
           val dy = event.rawY - downY
-          if (!dragging && !holding && state == BubbleState.Idle && hypot(dx, dy) > slop) {
+          if (!dragging && !pressed && state == BubbleState.Idle && hypot(dx, dy) > slop) {
             dragging = true
-            hold?.let(handler::removeCallbacks)
+            press?.let(handler::removeCallbacks)
           }
           if (dragging) {
             params.x = (startX + dx).toInt()
@@ -447,16 +440,16 @@ class Bubble(private val service: AccessibilityService, private val actions: Bub
         }
         MotionEvent.ACTION_UP,
         MotionEvent.ACTION_CANCEL -> {
-          hold?.let(handler::removeCallbacks)
-          hold = null
+          press?.let(handler::removeCallbacks)
+          press = null
           when {
-            holding -> actions.holdEnd()
+            pressed -> {}
             dragging -> settle()
             event.actionMasked == MotionEvent.ACTION_UP &&
               abs(event.rawX - downX) <= slop &&
               abs(event.rawY - downY) <= slop -> actions.tap()
           }
-          holding = false
+          pressed = false
           dragging = false
           return true
         }
@@ -476,9 +469,14 @@ class Bubble(private val service: AccessibilityService, private val actions: Bub
   }
 }
 
-/** Nine bars that follow the voice; flat when nothing is heard. Same shape as the Mac's. */
-private class Waveform(context: Context) : View(context) {
-  private val weights = floatArrayOf(0.35f, 0.6f, 0.85f, 0.7f, 1f, 0.75f, 0.9f, 0.55f, 0.3f)
+/**
+ * Nine bars that follow the voice; flat when nothing is heard. Same shape as the Mac's. [resting]
+ * draws five still bars in the shape of a voice instead: the idle bubble.
+ */
+private class Waveform(context: Context, private val resting: Boolean = false) : View(context) {
+  private val weights =
+    if (resting) floatArrayOf(0.4f, 0.75f, 1f, 0.6f, 0.35f)
+    else floatArrayOf(0.35f, 0.6f, 0.85f, 0.7f, 1f, 0.75f, 0.9f, 0.55f, 0.3f)
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PillColor.text }
   private val rect = RectF()
   @Volatile var level = 0f
@@ -489,20 +487,25 @@ private class Waveform(context: Context) : View(context) {
     smoothed += (level - smoothed) * 0.35f
     val density = resources.displayMetrics.density
     val bar = 3 * density
-    val space = 2 * density
+    val space = (if (resting) 2.5f else 2f) * density
     val total = weights.size * bar + (weights.size - 1) * space
     var x = (width - total) / 2
     val time = SystemClock.elapsedRealtime() / 1000.0
     for (i in weights.indices) {
-      val wobble = 0.65 + 0.35 * sin(time * 9 + i * 1.7)
-      val value = min(1f, smoothed * 1.6f) * weights[i] * wobble.toFloat()
-      val h = (4 + 15 * value) * density
+      val h =
+        if (resting) {
+          (5 + 13 * weights[i]) * density
+        } else {
+          val wobble = 0.65 + 0.35 * sin(time * 9 + i * 1.7)
+          val value = min(1f, smoothed * 1.6f) * weights[i] * wobble.toFloat()
+          (4 + 15 * value) * density
+        }
       val top = (height - h) / 2
       rect.set(x, top, x + bar, top + h)
       canvas.drawRoundRect(rect, bar / 2, bar / 2, paint)
       x += bar + space
     }
-    postInvalidateOnAnimation()
+    if (!resting) postInvalidateOnAnimation()
   }
 }
 

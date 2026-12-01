@@ -54,6 +54,8 @@ class DictationModule : Module() {
 
     Function("clearRecent") { Recent.clear(context) }
 
+    Function("deleteRecent") { at: Double -> Recent.delete(context, at.toLong()) }
+
     /** Copies a recent dictation, marked sensitive so Android doesn't preview it. */
     Function("copy") { text: String -> FieldWriter.putOnClipboard(context, text) }
   }

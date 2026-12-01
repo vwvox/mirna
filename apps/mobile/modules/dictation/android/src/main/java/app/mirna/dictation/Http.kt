@@ -184,6 +184,33 @@ object Http {
     }
   }
 
+  /**
+   * Opens a connection to [url]'s host in the background while the person is still speaking, so
+   * the request that follows reuses it instead of setting one up (DNS, TCP and TLS) after they stop.
+   * Sends no key and nothing they said.
+   */
+  fun warm(url: String) {
+    val target =
+      try {
+        URL(url)
+      } catch (_: Throwable) {
+        return
+      }
+    if (target.protocol != "https") return
+    Thread({
+      try {
+        val connection = target.openConnection() as HttpURLConnection
+        connection.requestMethod = "HEAD"
+        connection.instanceFollowRedirects = false
+        connection.connectTimeout = 5_000
+        connection.readTimeout = 5_000
+        connection.responseCode
+        // Closing the stream (not disconnecting) hands the connection back to the pool for reuse.
+        (if (connection.responseCode < 400) connection.inputStream else connection.errorStream)?.close()
+      } catch (_: Throwable) {}
+    }, "mirna-dictation-warm").start()
+  }
+
   fun postJson(url: String, headers: Map<String, String>, json: JSONObject, timeoutMs: Int, cancel: Cancel) =
     post(url, headers, "application/json", json.toString().toByteArray(), timeoutMs, cancel)
 

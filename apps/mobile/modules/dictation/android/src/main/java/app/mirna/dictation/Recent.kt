@@ -5,16 +5,16 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * The last few dictations, kept on this phone only (app-private storage) so words that couldn't
- * be typed are never lost. Settings › Dictation lists them; turning the list off clears it.
+ * The last dictations, kept on this phone only (app-private storage) so words that couldn't be
+ * typed are never lost. Mirna's dictation history lists them; turning the list off clears it.
  */
 object Recent {
   private const val PREFS = "mirna_dictation_recent"
-  private const val KEEP = 10
+  const val KEEP = 25
 
+  @Synchronized
   fun add(context: Context, text: String, app: String, delivery: Delivery) {
     if (text.isBlank()) return
-    val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     val list = list(context)
     val entry =
       JSONObject()
@@ -24,9 +24,10 @@ object Recent {
         .put("delivery", delivery.name.lowercase())
     val next = JSONArray().put(entry)
     for (i in 0 until minOf(list.length(), KEEP - 1)) next.put(list.get(i))
-    prefs.edit().putString("items", next.toString()).apply()
+    save(context, next)
   }
 
+  @Synchronized
   fun list(context: Context): JSONArray =
     try {
       JSONArray(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("items", "[]"))
@@ -34,7 +35,24 @@ object Recent {
       JSONArray()
     }
 
+  /** Removes the dictation made at [at] (its id). */
+  @Synchronized
+  fun delete(context: Context, at: Long) {
+    val list = list(context)
+    val next = JSONArray()
+    for (i in 0 until list.length()) {
+      val entry = list.optJSONObject(i) ?: continue
+      if (entry.optLong("at") != at) next.put(entry)
+    }
+    save(context, next)
+  }
+
+  @Synchronized
   fun clear(context: Context) {
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+  }
+
+  private fun save(context: Context, items: JSONArray) {
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("items", items.toString()).apply()
   }
 }

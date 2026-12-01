@@ -171,6 +171,7 @@ export function nativeDictationConfig({
   mainLanguage,
   terms,
   settingsUrl,
+  historyUrl,
   speech,
   polish,
 }: {
@@ -178,6 +179,7 @@ export function nativeDictationConfig({
   mainLanguage: string;
   terms: readonly string[];
   settingsUrl: string;
+  historyUrl: string;
   speech: ResolvedEndpoint | null;
   polish: ResolvedEndpoint | null;
 }) {
@@ -196,6 +198,7 @@ export function nativeDictationConfig({
     haptics: choices.haptics,
     keepRecent: choices.keepRecent,
     settingsUrl,
+    historyUrl,
     speech: usable(speech),
     polish: usable(polish),
   };

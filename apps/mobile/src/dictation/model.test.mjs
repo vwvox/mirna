@@ -57,6 +57,7 @@ test("the service gets the main language unless dictation has its own", () => {
     mainLanguage: "en-IE",
     terms: ["Mirna"],
     settingsUrl: "mirna://settings/dictation",
+    historyUrl: "mirna://dictations",
     speech: null,
     polish: null,
   };
@@ -86,6 +87,7 @@ test("a provider without a key or model isn't handed to the service", () => {
       mainLanguage: "en",
       terms: [],
       settingsUrl: "",
+      historyUrl: "",
       speech,
       polish: null,
     }).speech;

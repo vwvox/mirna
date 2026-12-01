@@ -13,7 +13,6 @@ import {
 import { FieldGroup } from "@/settings/field-group";
 import {
   Button,
-  ListItem,
   Picker,
   Switch,
   Text,
@@ -26,12 +25,12 @@ import { useColors } from "@/settings/theme-provider";
 
 import {
   clearRecentDictations,
-  copyDictation,
   dictationStatus,
   openDictationAccessibility,
   openMirnaAppInfo,
   recentDictations,
 } from "../../modules/dictation";
+import { RECENT_LIMIT, RECENT_QUERY_KEY } from "./history-model";
 import type { AppKind, DictationChoices, WritingStyle } from "./model";
 import { DictationProviderFields } from "./provider-section";
 import { saveDictationChoices, useDictationChoices } from "./settings";
@@ -68,7 +67,7 @@ export function DictationSettings() {
     refetchInterval: 1500,
   });
   const recent = useQuery({
-    queryKey: ["dictation-recent"],
+    queryKey: RECENT_QUERY_KEY,
     queryFn: () => recentDictations(),
     refetchInterval: 3000,
   });
@@ -103,8 +102,9 @@ export function DictationSettings() {
       <FieldGroup.Section>
         <Text>
           Type with your voice in any app. A small Mirna bubble sits above your
-          keyboard: tap it and speak, then tap again; or hold it while you talk.
-          Mirna types your words where your cursor is.
+          keyboard: tap it and speak, then tap again. Mirna types your words
+          where your cursor is. Touch and hold the bubble to see your last
+          dictations.
         </Text>
         {enabled ? (
           <>
@@ -315,57 +315,26 @@ export function DictationSettings() {
       </FieldGroup.Section>
 
       <FieldGroup.Section title="Recent dictations">
+        <SettingsRow
+          title="Your dictations"
+          value={
+            (recent.data?.length ?? 0) > 0
+              ? `${recent.data?.length}`
+              : choices.keepRecent
+                ? "None yet"
+                : "Off"
+          }
+          onPress={() => router.push("/dictations")}
+        />
         <Switch
-          label="Keep my last 10 on this phone"
+          label={`Keep my last ${RECENT_LIMIT} on this phone`}
           value={choices.keepRecent}
           onValueChange={(keepRecent) => {
             if (!keepRecent) clearRecentDictations();
             update({ keepRecent });
-            void queryClient.invalidateQueries({
-              queryKey: ["dictation-recent"],
-            });
+            void queryClient.invalidateQueries({ queryKey: RECENT_QUERY_KEY });
           }}
         />
-        {(recent.data ?? []).map((item) => (
-          <ListItem
-            key={`${item.at}`}
-            supportingText={[
-              new Date(item.at).toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-              }),
-              item.app,
-              item.delivery === "copied" ? "copied" : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            trailing={
-              <Button
-                label="Copy"
-                variant="text"
-                onPress={() => copyDictation(item.text)}
-              />
-            }
-          >
-            <Text>
-              {item.text.length > 140
-                ? `${item.text.slice(0, 140)}…`
-                : item.text}
-            </Text>
-          </ListItem>
-        ))}
-        {(recent.data?.length ?? 0) > 0 && (
-          <Button
-            label="Clear"
-            variant="text"
-            onPress={() => {
-              clearRecentDictations();
-              void queryClient.invalidateQueries({
-                queryKey: ["dictation-recent"],
-              });
-            }}
-          />
-        )}
         <FieldGroup.SectionFooter>
           <Text>
             Where your words go: your voice goes only to your speech provider,
