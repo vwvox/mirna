@@ -372,6 +372,22 @@ msgstr "{name} (you)"
 msgid "{peakCount} of {total} conversations ({share}) started on this weekday in the selected period."
 msgstr "{peakCount} of {total} conversations ({share}) started on this weekday in the selected period."
 
+#: src/dictation/notice.ts
+msgid "{polisher} didn't answer, so your words went in unpolished."
+msgstr "{polisher} didn't answer, so your words went in unpolished."
+
+#: src/dictation/notice.ts
+msgid "{polisher} took too long to polish it."
+msgstr "{polisher} took too long to polish it."
+
+#: src/settings/dictation-privacy.tsx
+msgid "{polisherName} gets the text you dictated, never the audio, with the app's writing style and your dictionary words."
+msgstr "{polisherName} gets the text you dictated, never the audio, with the app's writing style and your dictionary words."
+
+#: src/settings/dictation-privacy.tsx
+msgid "{polisherName} gets the text you dictated, never the audio, with the app's writing style, your dictionary words and the nearby text it reads for context."
+msgstr "{polisherName} gets the text you dictated, never the audio, with the app's writing style, your dictionary words and the nearby text it reads for context."
+
 #: src/composer/index.tsx
 msgid "{primaryModifier} ↩ to send"
 msgstr "{primaryModifier} ↩ to send"
@@ -1047,6 +1063,10 @@ msgstr "Allow anyone-with-the-link sharing"
 msgid "Allow camera"
 msgstr "Allow camera"
 
+#: src/dictation/notice.ts
+msgid "Allow it in System Settings › Privacy & Security › Microphone."
+msgstr "Allow it in System Settings › Privacy & Security › Microphone."
+
 #: src/settings/team/index.tsx
 msgid "Allow public indexing"
 msgstr "Allow public indexing"
@@ -1698,6 +1718,14 @@ msgstr "Check {0} formulas"
 msgid "Check 1 formula"
 msgstr "Check 1 formula"
 
+#: src/dictation/notice.ts
+msgid "Check it isn't muted, or pick another in Settings › Dictation."
+msgstr "Check it isn't muted, or pick another in Settings › Dictation."
+
+#: src/dictation/notice.ts
+msgid "Check the field"
+msgstr "Check the field"
+
 #: src/stt/recording-consent.tsx
 msgid "Check the rules where you and the people you record are. Mirna can't know where everyone is, so it can't decide this for you."
 msgstr "Check the rules where you and the people you record are. Mirna can't know where everyone is, so it can't decide this for you."
@@ -1964,6 +1992,14 @@ msgstr "Clean up legacy files?"
 msgid "Cleaning up..."
 msgstr "Cleaning up..."
 
+#: src/settings/dictation-privacy.tsx
+msgid "Cleanup is off. Words go in as you said them."
+msgstr "Cleanup is off. Words go in as you said them."
+
+#: src/settings/dictation-privacy.tsx
+msgid "Cleanup is on, but no model is ready, so words go in as you said them."
+msgstr "Cleanup is on, but no model is ready, so words go in as you said them."
+
 #: src/settings/dictation-engine.tsx
 msgid "Cleanup matches how you write in each kind of app. Mirna reads which app you're typing into on this device; the app's name is never sent."
 msgstr "Cleanup matches how you write in each kind of app. Mirna reads which app you're typing into on this device; the app's name is never sent."
@@ -1971,6 +2007,10 @@ msgstr "Cleanup matches how you write in each kind of app. Mirna reads which app
 #: src/settings/dictation-models.tsx
 msgid "Cleanup model"
 msgstr "Cleanup model"
+
+#: src/settings/dictation-privacy.tsx
+msgid "Cleanup runs on this Mac with {polisherName}."
+msgstr "Cleanup runs on this Mac with {polisherName}."
 
 #: src/contacts/related-notes.tsx
 #: src/contacts/shared.tsx
@@ -2000,6 +2040,10 @@ msgstr "CLI & MCP"
 #: src/sidebar/settings-nav-groups.ts
 msgid "Click here, then use your dictation shortcut."
 msgstr "Click here, then use your dictation shortcut."
+
+#: src/dictation/notice.ts
+msgid "Click into a text field, then hold fn again. Password fields are skipped."
+msgstr "Click into a text field, then hold fn again. Password fields are skipped."
 
 #: src/settings/dictation-shortcut.tsx
 msgid "Click the shortcut to record a new key combination. Press Escape to cancel."
@@ -2375,10 +2419,6 @@ msgstr "Contacts"
 msgid "Context"
 msgstr "Context"
 
-#: src/lesson/components/course-settings-fold.tsx
-#~ msgid "Context for the AI, materials and sharing"
-#~ msgstr "Context for the AI, materials and sharing"
-
 #: src/imports/screen.tsx
 #: src/onboarding/calendar.tsx
 msgid "Continue"
@@ -2417,6 +2457,7 @@ msgstr "Conversations per active day"
 msgid "Conversations: {total}"
 msgstr "Conversations: {total}"
 
+#: src/dictation/notice.ts
 #: src/settings/dictation.tsx
 #: src/settings/other-apps/index.tsx
 #: src/settings/referrals.tsx
@@ -2706,6 +2747,10 @@ msgstr "Couldn't copy it."
 msgid "Couldn't copy the invite link. Try again."
 msgstr "Couldn't copy the invite link. Try again."
 
+#: src/dictation/notice.ts
+msgid "Couldn't copy the text"
+msgstr "Couldn't copy the text"
+
 #: src/lesson/components/transcription-line.tsx
 #: src/session/components/note-input/transcript/engine-note.tsx
 msgid "Couldn't download Qwen3-ASR"
@@ -2791,6 +2836,10 @@ msgstr "Couldn't switch accounts. Please try again."
 #: src/session/components/outer-header/overflow/trim-recording.tsx
 msgid "Couldn't trim this recording."
 msgstr "Couldn't trim this recording."
+
+#: src/dictation/notice.ts
+msgid "Couldn't type into this field"
+msgstr "Couldn't type into this field"
 
 #: src/lesson/components/course-panel.tsx
 #: src/lesson/components/sheet-parts.tsx
@@ -3134,6 +3183,10 @@ msgstr "Devices"
 #: src/sidebar/settings-nav-groups.ts
 msgid "Dictation"
 msgstr "Dictation"
+
+#: src/settings/dictation-language.tsx
+msgid "Dictation always transcribes this language and never tries to detect another one."
+msgstr "Dictation always transcribes this language and never tries to detect another one."
 
 #: src/dictation/error-notification.ts
 msgid "Dictation didn't finish"
@@ -4337,6 +4390,10 @@ msgid "Hold Space while you say it, or click the button and Mirna stops when you
 msgstr "Hold Space while you say it, or click the button and Mirna stops when you finish. Each syllable's tone gets checked."
 
 #: src/settings/dictation.tsx
+msgid "Hold your shortcut and speak into the focused text field in any app. Your words are typed when you let go."
+msgstr "Hold your shortcut and speak into the focused text field in any app. Your words are typed when you let go."
+
+#: src/settings/dictation.tsx
 msgid "Hold your shortcut while speaking, then release it to finish."
 msgstr "Hold your shortcut while speaking, then release it to finish."
 
@@ -4411,10 +4468,6 @@ msgstr "How well did you know it? Pick one to go to the next card."
 #: src/lesson/components/practice-dialog.tsx
 msgid "How well did you know it? Pick one to go to the next word."
 msgstr "How well did you know it? Pick one to go to the next word."
-
-#: src/contacts/humans.tsx
-#~ msgid "Human"
-#~ msgstr "Human"
 
 #: src/lesson/components/lesson-board.tsx
 #: src/lesson/components/new-lesson-dialog.tsx
@@ -4719,6 +4772,10 @@ msgstr "It stayed paused for 2 h, so Mirna stopped and saved it."
 msgid "It wasn't sure of the language ({heard}). Qwen3-ASR handles mixed languages."
 msgstr "It wasn't sure of the language ({heard}). Qwen3-ASR handles mixed languages."
 
+#: src/dictation/notice.ts
+msgid "It's still in Settings › Dictation."
+msgstr "It's still in Settings › Dictation."
+
 #: src/crm/enrich-contact.tsx
 msgid "job title"
 msgstr "job title"
@@ -4893,6 +4950,7 @@ msgid "Labels your side of transcripts, and tells the AI who's asking."
 msgstr "Labels your side of transcripts, and tells the AI who's asking."
 
 #: src/lesson/components/new-lesson-dialog.tsx
+#: src/settings/dictation-language.tsx
 msgid "Language"
 msgstr "Language"
 
@@ -5165,7 +5223,6 @@ msgstr "Little steps worth keeping. Collect them at your own pace."
 msgid "Live"
 msgstr "Live"
 
-#: src/settings/dictation.tsx
 #: src/sidebar/settings-nav-groups.ts
 msgid "Live transcript preview"
 msgstr "Live transcript preview"
@@ -5324,6 +5381,10 @@ msgstr "macOS couldn't add the camera: {extensionFailure}"
 #: src/settings/dictation-engine.tsx
 msgid "Mail, Outlook, Spark, Superhuman"
 msgstr "Mail, Outlook, Spark, Superhuman"
+
+#: src/settings/dictation-language.tsx
+msgid "main"
+msgstr "main"
 
 #: src/lesson/components/new-lesson-dialog.tsx
 #: src/lesson/components/subject-sections.tsx
@@ -5683,6 +5744,10 @@ msgstr "Mirna can recognize {displayName} in future meetings. The voiceprint sta
 #: src/session/components/note-input/transcript/renderer/speaker-assign.tsx
 msgid "Mirna can recognize you in future meetings. Your voiceprint stays on this device."
 msgstr "Mirna can recognize you in future meetings. Your voiceprint stays on this device."
+
+#: src/dictation/notice.ts
+msgid "Mirna can't use the microphone"
+msgstr "Mirna can't use the microphone"
 
 #: src/lesson/components/practice-dialog.tsx
 msgid "Mirna can't use the microphone here. You can still listen and grade yourself."
@@ -6189,6 +6254,7 @@ msgstr "No match"
 msgid "No matching contact found in {providers}."
 msgstr "No matching contact found in {providers}."
 
+#: src/settings/dictation-language.tsx
 #: src/settings/general/main-language.tsx
 #: src/settings/general/spoken-languages.tsx
 msgid "No matching languages found"
@@ -6296,6 +6362,10 @@ msgstr "No team selected yet."
 #: src/templates/details.tsx
 msgid "No templates yet"
 msgstr "No templates yet"
+
+#: src/dictation/notice.ts
+msgid "No text field to type into"
+msgstr "No text field to type into"
 
 #: src/session/components/note-input/transcript/screens/empty.tsx
 msgid "No transcript available"
@@ -6518,6 +6588,10 @@ msgstr "On the phone, open <0>Settings › Mac</0> and tap <1>Scan pairing code<
 #: src/sidebar/footer.tsx
 msgid "On this Mac"
 msgstr "On this Mac"
+
+#: src/dictation/notice.ts
+msgid "On this Mac only. Press ⌘V to paste."
+msgstr "On this Mac only. Press ⌘V to paste."
 
 #: src/settings/dictation.tsx
 msgid "On Wayland, approve the shortcuts in your desktop's prompt. Use Control + Alt + Escape to cancel. On X11, press Escape to cancel. The target app must expose an editable accessibility field."
@@ -7073,10 +7147,6 @@ msgstr "Play sounds"
 msgid "Play step {0}"
 msgstr "Play step {0}"
 
-#: src/lesson/review/review-player.tsx
-#~ msgid "Play the 10-minute review"
-#~ msgstr "Play the 10-minute review"
-
 #: src/session/components/outer-header/overflow/trim-recording.tsx
 msgid "Play the 5 s before the end"
 msgstr "Play the 5 s before the end"
@@ -7207,8 +7277,8 @@ msgid "Preparing…"
 msgstr "Preparing…"
 
 #: src/settings/dictation.tsx
-msgid "Press Escape to cancel. Dictation stops after five minutes and pauses while Mirna records a meeting."
-msgstr "Press Escape to cancel. Dictation stops after five minutes and pauses while Mirna records a meeting."
+msgid "Press Escape to cancel. Dictation stops after five minutes and pauses while Mirna records a meeting. If pressing fn opens the emoji picker or Apple Dictation, set \"Press 🌐 key to\" to \"Do Nothing\" in System Settings › Keyboard."
+msgstr "Press Escape to cancel. Dictation stops after five minutes and pauses while Mirna records a meeting. If pressing fn opens the emoji picker or Apple Dictation, set \"Press 🌐 key to\" to \"Do Nothing\" in System Settings › Keyboard."
 
 #: src/settings/dictation-shortcut.tsx
 msgid "Press shortcut…"
@@ -8220,6 +8290,7 @@ msgstr "Search icons..."
 msgid "Search installed apps..."
 msgstr "Search installed apps..."
 
+#: src/settings/dictation-language.tsx
 #: src/settings/general/main-language.tsx
 msgid "Search language..."
 msgstr "Search language..."
@@ -8375,6 +8446,7 @@ msgstr "Select default sharing"
 msgid "Select folder"
 msgstr "Select folder"
 
+#: src/settings/dictation-language.tsx
 #: src/settings/general/main-language.tsx
 msgid "Select language"
 msgstr "Select language"
@@ -8713,6 +8785,10 @@ msgstr "Show in Finder"
 msgid "Show in folder"
 msgstr "Show in folder"
 
+#: src/settings/dictation.tsx
+msgid "Show live words"
+msgstr "Show live words"
+
 #: src/settings/appearance/time-format.tsx
 msgid "Show meeting times as 14:00 instead of 2:00 PM."
 msgstr "Show meeting times as 14:00 instead of 2:00 PM."
@@ -8775,8 +8851,8 @@ msgid "Show when initial cloud sync finishes."
 msgstr "Show when initial cloud sync finishes."
 
 #: src/settings/dictation.tsx
-msgid "Show words in the floating panel as you speak. Uses a live connection to your selected transcription provider when supported. Text is inserted when you finish."
-msgstr "Show words in the floating panel as you speak. Uses a live connection to your selected transcription provider when supported. Text is inserted when you finish."
+msgid "Show words above the pill as you speak, when your speech provider streams them. With speech on this Mac, the words are typed when you let go. The final text is always transcribed in full."
+msgstr "Show words above the pill as you speak, when your speech provider streams them. With speech on this Mac, the words are typed when you let go. The final text is always transcribed in full."
 
 #: src/settings/general/camera-watermark.tsx
 msgid "Show your camera with a badge saying Mirna is taking notes in apps where you pick Mirna Camera."
@@ -9085,9 +9161,9 @@ msgstr "Spanish, Japanese, Mandarin…"
 msgid "Sparkle"
 msgstr "Sparkle"
 
-#: src/settings/dictation.tsx
-msgid "Speak into the focused text field in your apps. Your transcript appears when you finish."
-msgstr "Speak into the focused text field in your apps. Your transcript appears when you finish."
+#: src/settings/dictation-privacy.tsx
+msgid "Speech is transcribed on this Mac. Your voice never leaves it."
+msgstr "Speech is transcribed on this Mac. Your voice never leaves it."
 
 #: src/settings/dictation-models.tsx
 msgid "Speech model"
@@ -9723,6 +9799,10 @@ msgstr "The link may have expired or its access may have changed."
 msgid "The meeting app closed."
 msgstr "The meeting app closed."
 
+#: src/dictation/notice.ts
+msgid "The microphone didn't open"
+msgstr "The microphone didn't open"
+
 #: src/lesson/review/drafts.ts
 msgid "The moment you marked"
 msgstr "The moment you marked"
@@ -9786,6 +9866,10 @@ msgstr "The update download failed"
 #: src/lesson/components/practice-dialog.tsx
 msgid "The words come back when they're due."
 msgstr "The words come back when they're due."
+
+#: src/dictation/notice.ts
+msgid "The words may not have landed. They're also in Settings › Dictation."
+msgstr "The words may not have landed. They're also in Settings › Dictation."
 
 #: src/people/page.tsx
 msgid "Their voice"
@@ -10186,6 +10270,10 @@ msgstr "Type it now, ask it later…"
 #: src/lesson/review/review-pieces.tsx
 msgid "Type your answer and check it."
 msgstr "Type your answer and check it."
+
+#: src/dictation/notice.ts
+msgid "Typed as spoken"
+msgstr "Typed as spoken"
 
 #: src/settings/appearance/app-icon.tsx
 msgid "Typewriter Key"
@@ -10782,6 +10870,10 @@ msgstr "Where this came from"
 msgid "Where you or the class went wrong"
 msgstr "Where you or the class went wrong"
 
+#: src/settings/dictation-privacy.tsx
+msgid "Where your words go"
+msgstr "Where your words go"
+
 #: src/lesson/review/written.ts
 msgid "Which formula is the tool here?"
 msgstr "Which formula is the tool here?"
@@ -11155,6 +11247,10 @@ msgstr "Your comment couldn’t be added. Try again."
 msgid "Your conversation patterns"
 msgstr "Your conversation patterns"
 
+#: src/settings/dictation-language.tsx
+msgid "Your dictation speech model can't transcribe {languageName}. Choose another speech model above, or another language."
+msgstr "Your dictation speech model can't transcribe {languageName}. Choose another speech model above, or another language."
+
 #: src/settings/dictionary/index.tsx
 msgid "Your dictionary is empty"
 msgstr "Your dictionary is empty"
@@ -11276,9 +11372,17 @@ msgstr "Your trial or paid subscription is extended by one month. No payment fro
 msgid "Your turn"
 msgstr "Your turn"
 
+#: src/settings/dictation-privacy.tsx
+msgid "Your voice is sent to {speechProvider} to be transcribed."
+msgstr "Your voice is sent to {speechProvider} to be transcribed."
+
 #: src/settings/stats/insights.tsx
 msgid "Your week at a glance"
 msgstr "Your week at a glance"
+
+#: src/dictation/notice.ts
+msgid "Your words are kept in Settings › Dictation."
+msgstr "Your words are kept in Settings › Dictation."
 
 #: src/lesson/tones.ts
 msgid "Yours dipped, like {like}."
