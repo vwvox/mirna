@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="mirna_dictation_service_label">Mirna dictation</string>
+  <string name="mirna_dictation_service_summary">Type with your voice in any app</string>
+  <string name="mirna_dictation_service_description">Shows a small Mirna bubble above your keyboard. Tap it and speak, and Mirna types your words into the field you are writing in. Mirna reads only that field, and only when you dictate, so it can type in the right place. Your voice is sent to the speech provider you chose in Mirna, and nowhere else.</string>
+</resources>

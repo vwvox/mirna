@@ -31,6 +31,9 @@ if [[ ! -f "$root/packages/mobile-bridge-rn/android/src/main/jniLibs/arm64-v8a/l
   exit 1
 fi
 
+# Dictation's text rules (the Mac's, from crates/dictation-android). Takes seconds.
+"$here/build-dictation-core.sh"
+
 cd "$mobile"
 if [[ "${1:-}" != "--quick" || ! -d "$mobile/android" ]]; then
   CI=1 pnpm exec expo prebuild --platform android --clean --no-install

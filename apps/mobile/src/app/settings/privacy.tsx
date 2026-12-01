@@ -50,7 +50,8 @@ export default function PrivacySettings() {
         <FieldGroup.SectionFooter>
           <Text>
             Mirna has no account, analytics, or crash reports. Recordings go
-            only to your own Mac.
+            only to your own Mac. Dictation, if you turn it on, sends your voice
+            to the speech provider you chose, with your own key.
           </Text>
         </FieldGroup.SectionFooter>
       </FieldGroup.Section>

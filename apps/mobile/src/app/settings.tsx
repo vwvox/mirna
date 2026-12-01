@@ -28,6 +28,14 @@ export default function SettingsScreen() {
           onPress={() => router.push("/settings/recording")}
         />
         <SettingsMenuLink
+          title="Dictation"
+          icon={Icon.select({
+            ios: "keyboard",
+            android: import("@expo/material-symbols/keyboard.xml"),
+          })}
+          onPress={() => router.push("/settings/dictation")}
+        />
+        <SettingsMenuLink
           title="Language & dictionary"
           icon={Icon.select({
             ios: "text.bubble",

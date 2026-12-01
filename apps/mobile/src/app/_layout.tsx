@@ -20,6 +20,7 @@ import { BrandLoadingView } from "@/components/brand-loading-view";
 import { ToastHost } from "@/components/toast-host";
 import { Button } from "@/components/ui/button";
 import { Spacing, Typography } from "@/constants/theme";
+import { DictationLifecycle } from "@/dictation/lifecycle";
 import { initializeAnalytics, screenAnalytics } from "@/lib/analytics";
 import { diagnosticsHeader, logDiagnostic } from "@/lib/diagnostics";
 import {
@@ -95,6 +96,7 @@ function Screens({ accountUserId }: { accountUserId: string | null }) {
     <RecorderProvider>
       <QuickActionLifecycle accountUserId={accountUserId} />
       <MacLinkLifecycle />
+      <DictationLifecycle accountUserId={accountUserId} />
       <Stack
         screenOptions={{
           headerShown: false,

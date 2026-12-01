@@ -1,0 +1,4 @@
+android/build/
+android/.cxx/
+# Built from crates/dictation-android by scripts/build-dictation-core.sh.
+android/src/main/jniLibs/

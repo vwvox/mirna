@@ -1,0 +1,17 @@
+[package]
+name = "dictation-android"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Mirna for Android's dictation calls the same text rules as the Mac (cleanup prompt, the checks a
+# reply must pass, fitting text at the caret) through this small JNI library.
+[lib]
+name = "mirna_dictation"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+dictation-core = { path = "../dictation-core" }
+jni = { version = "0.21", default-features = false }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
