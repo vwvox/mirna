@@ -289,13 +289,34 @@ fn allows_shorter_replies_for_marked_corrections_written_forms_and_spellings() {
         cleaned(request(raw_text), "<corrected/>Let's meet on Wednesday."),
         kept("Let's meet on Wednesday.")
     );
+    // "actually no" is heard even when the model leaves the mark off.
     assert_eq!(
         cleaned(request(raw_text), "Let's meet on Wednesday."),
-        raw(raw_text, RefineReason::Dropped)
+        kept("Let's meet on Wednesday.")
     );
     assert_eq!(
         cleaned(request(raw_text), "<corrected/>Wednesday."),
         raw(raw_text, RefineReason::Dropped)
+    );
+    let unmarked = "let's meet on Tuesday at the usual place, Wednesday works better for me";
+    assert_eq!(
+        cleaned(request(unmarked), "Let's meet on Wednesday."),
+        raw(unmarked, RefineReason::Dropped)
+    );
+
+    // Words the speaker cancelled don't count, marked or not.
+    let cancelled = "so the van was late, the driver had the wrong address and half the boxes got wet in the rain, actually forget all that, the delivery arrived";
+    assert_eq!(
+        cleaned(request(cancelled), "<corrected/>The delivery arrived."),
+        kept("The delivery arrived.")
+    );
+    assert_eq!(
+        cleaned(request(cancelled), "The delivery arrived."),
+        kept("The delivery arrived.")
+    );
+    assert_eq!(
+        cleaned(request(cancelled), "<corrected/>Done."),
+        raw(cancelled, RefineReason::Dropped)
     );
 
     assert_eq!(cleaned(request("forty two dollars"), "$42"), kept("$42"));
@@ -469,4 +490,59 @@ fn asks_for_spoken_line_breaks_and_counted_lists() {
     let (call, _) = ask(request("first eggs second milk third bread"));
     assert!(call.system.contains("\"new paragraph\""));
     assert!(call.system.contains("numbered (\"1. \") when they counted"));
+}
+
+#[test]
+fn asks_to_resolve_corrections_wherever_and_however_they_are_said() {
+    let system = ask(request(
+        "we'll meet at the office on Monday sorry not Monday Tuesday",
+    ))
+    .0
+    .system;
+    for rule in [
+        "start your reply with <corrected/>",
+        "even a sentence or more after what it replaces",
+        "keep only the last version",
+        "leave out what they cancelled",
+        "Keep both only when they tell the reader about a change of plan as news",
+    ] {
+        assert!(system.contains(rule), "missing: {rule}");
+    }
+}
+
+#[test]
+fn notes_sizes_and_correction_flags_but_no_words() {
+    let said = "let's meet on Tuesday, actually no, Wednesday";
+    let (_, pending) = ask(request(said));
+    let (outcome, note) = resolve_refinement_noted(
+        pending,
+        ModelReply::Text {
+            text: "<corrected/>Let's meet on Wednesday.".into(),
+        },
+    );
+    assert_eq!(outcome, kept("Let's meet on Wednesday."));
+    assert_eq!(
+        note,
+        RefineNote {
+            marked_correction: true,
+            heard_correction: true,
+            said_chars: 45,
+            reply_chars: Some(36),
+            typed_chars: Some(24),
+        }
+    );
+
+    let (_, pending) = ask(request("see you at nine"));
+    let (outcome, note) = resolve_refinement_noted(pending, ModelReply::TimedOut);
+    assert_eq!(outcome, raw("see you at nine", RefineReason::TimedOut));
+    assert_eq!(
+        note,
+        RefineNote {
+            marked_correction: false,
+            heard_correction: false,
+            said_chars: 15,
+            reply_chars: None,
+            typed_chars: Some(15),
+        }
+    );
 }

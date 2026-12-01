@@ -199,7 +199,12 @@ pub(crate) async fn fit_dictation_text(
 pub(crate) async fn prepare_dictation_refinement(
     request: dictation_core::RefineRequest,
 ) -> dictation_core::RefinePlan {
-    dictation_core::prepare_refinement(request)
+    let said = request.text.clone();
+    let plan = dictation_core::prepare_refinement(request);
+    if let dictation_core::RefinePlan::Done { outcome } = &plan {
+        log_refinement(outcome, dictation_core::RefineNote::of(&said, outcome));
+    }
+    plan
 }
 
 #[tauri::command]
@@ -208,7 +213,33 @@ pub(crate) async fn resolve_dictation_refinement(
     pending: dictation_core::PendingRefinement,
     reply: dictation_core::ModelReply,
 ) -> dictation_core::RefineOutcome {
-    dictation_core::resolve_refinement(pending, reply)
+    let (outcome, note) = dictation_core::resolve_refinement_noted(pending, reply);
+    log_refinement(&outcome, note);
+    outcome
+}
+
+/// One line per cleanup or voice edit: what was typed (cleaned, or the raw words and why) and
+/// whether a self-correction was heard or resolved. Sizes and flags only, never words.
+fn log_refinement(outcome: &dictation_core::RefineOutcome, note: dictation_core::RefineNote) {
+    use dictation_core::RefineOutcome as Outcome;
+    let (result, reason) = match outcome {
+        Outcome::Cleaned { .. } => ("cleaned", None),
+        Outcome::Raw { reason, .. } => ("raw", Some(reason)),
+        Outcome::Edited { .. } => ("edited", None),
+        Outcome::EditFailed { reason } => ("editFailed", Some(reason)),
+        Outcome::Cancelled => ("cancelled", None),
+        Outcome::Empty => ("empty", None),
+    };
+    tracing::info!(
+        result,
+        reason = %reason.map(|reason| format!("{reason:?}")).unwrap_or_default(),
+        heard_correction = note.heard_correction,
+        marked_correction = note.marked_correction,
+        said_chars = note.said_chars,
+        reply_chars = note.reply_chars,
+        typed_chars = note.typed_chars,
+        "dictation_refined"
+    );
 }
 
 #[tauri::command]

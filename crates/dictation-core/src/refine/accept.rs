@@ -4,7 +4,7 @@
 
 use crate::text::{char_len, is_latin, is_unspaced_writing, is_word_char, plain_words};
 
-use super::RefineReason;
+use super::{RefineReason, cues};
 
 // Prompt markup a usable reply never contains.
 const PROMPT_TAGS: &[&str] = &[
@@ -19,6 +19,11 @@ const PROMPT_TAGS: &[&str] = &[
     "<screen>",
     "</screen>",
 ];
+
+/// Whether a cleanup reply marks a self-correction it resolved.
+pub(super) fn marks_correction(reply: &str) -> bool {
+    strip_tag(reply, "corrected").1
+}
 
 /// `reply` with each `<name>`, `<name/>`, `</name>` (spacing aside) removed, and whether any was.
 fn strip_tag(reply: &str, name: &str) -> (String, bool) {
@@ -91,8 +96,10 @@ pub(super) fn accept_edit(selection: &str, reply: &str) -> Result<String, Refine
 
 /// The cleaned text, or why the raw transcript is typed instead: the model answered what it
 /// heard, dropped most of it, repeated the text before the caret, looped, or replied with
-/// markup. A self-correction resolved to what the speaker settled on (`<corrected/>`), personal
-/// instructions, and spoken numbers or spellings written out can rightly change the length more.
+/// markup. A self-correction resolved to what the speaker settled on (marked `<corrected/>`, or
+/// heard in the words that take something back), personal instructions, and spoken numbers or
+/// spellings written out can rightly change the length more, and words the speaker cancelled
+/// ("forget all that") don't count at all.
 pub(super) fn accept_cleanup(
     raw: &str,
     reply: &str,
@@ -131,14 +138,19 @@ pub(super) fn accept_cleanup(
     if length > longest {
         return Err(RefineReason::Answered);
     }
-    let shortest = if written_characters(&text) > written_characters(original) {
+    // What the speaker cancelled ("forget all that") is gone; what's left after it is checked
+    // like a dictation of its own, since the cancel alone explains the mark.
+    let kept = cues::after_cancelling(original);
+    let said = kept.as_deref().unwrap_or(original);
+    let corrected = (corrected && kept.is_none()) || cues::heard_correction(said);
+    let shortest = if written_characters(&text) > written_characters(said) {
         0.12
     } else if instructed || corrected {
         0.2
     } else {
         0.4
     };
-    if length < written_length(original, &text) as f64 * shortest {
+    if length < written_length(said, &text) as f64 * shortest {
         return Err(RefineReason::Dropped);
     }
     if loops(&text, original) {

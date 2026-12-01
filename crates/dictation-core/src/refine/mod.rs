@@ -4,6 +4,7 @@
 //! failure types the raw words (cleanup) or nothing (an edit).
 
 mod accept;
+mod cues;
 mod prompt;
 
 use serde::{Deserialize, Serialize};
@@ -273,8 +274,73 @@ pub fn prepare_refinement(request: RefineRequest) -> RefinePlan {
     }
 }
 
+/// What a log may say about a settled cleanup or edit: sizes and flags, never words.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct RefineNote {
+    /// The model marked a self-correction it resolved (`<corrected/>`).
+    pub marked_correction: bool,
+    /// The transcript has words that take back what came before ("actually no", "scratch that").
+    pub heard_correction: bool,
+    /// Characters in the transcript, in the model's reply, and in the text to type.
+    pub said_chars: usize,
+    pub reply_chars: Option<usize>,
+    pub typed_chars: Option<usize>,
+}
+
+impl RefineNote {
+    /// Sizes and flags for an outcome known without a model reply.
+    pub fn of(said: &str, outcome: &RefineOutcome) -> Self {
+        Self {
+            marked_correction: false,
+            heard_correction: cues::heard_correction(said),
+            said_chars: char_len(said.trim()),
+            reply_chars: None,
+            typed_chars: outcome.text().map(char_len),
+        }
+    }
+}
+
+impl RefineOutcome {
+    /// The text to type or put in place of the selection, if any.
+    pub fn text(&self) -> Option<&str> {
+        match self {
+            Self::Cleaned { text } | Self::Raw { text, .. } | Self::Edited { text } => Some(text),
+            Self::EditFailed { .. } | Self::Cancelled | Self::Empty => None,
+        }
+    }
+}
+
 /// What to type once the model call settled.
 pub fn resolve_refinement(pending: PendingRefinement, reply: ModelReply) -> RefineOutcome {
+    resolve_refinement_noted(pending, reply).0
+}
+
+/// What to type once the model call settled, and what a log may say about it.
+pub fn resolve_refinement_noted(
+    pending: PendingRefinement,
+    reply: ModelReply,
+) -> (RefineOutcome, RefineNote) {
+    let reply_text = match &reply {
+        ModelReply::Text { text } => Some(text.as_str()),
+        _ => None,
+    };
+    let said = match pending.kind {
+        RefineKind::Cleanup => pending.raw.as_str(),
+        RefineKind::Edit => "",
+    };
+    let mut note = RefineNote {
+        marked_correction: reply_text.is_some_and(accept::marks_correction),
+        heard_correction: cues::heard_correction(said),
+        said_chars: char_len(pending.raw.trim()),
+        reply_chars: reply_text.map(char_len),
+        typed_chars: None,
+    };
+    let outcome = settle(pending, reply);
+    note.typed_chars = outcome.text().map(char_len);
+    (outcome, note)
+}
+
+fn settle(pending: PendingRefinement, reply: ModelReply) -> RefineOutcome {
     match pending.kind {
         RefineKind::Cleanup => {
             let raw = |reason| RefineOutcome::Raw {
