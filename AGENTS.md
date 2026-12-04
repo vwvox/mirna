@@ -8,7 +8,7 @@ Mirna is a local-first meeting notetaker for macOS, forked from Anarlog (MIT) at
 - **Cloud is opt-in only:** the only outbound traffic allowed is to providers the user configured with their own API key, and to model downloads the user starts.
 - **The webview's network access is an allowlist** in `apps/desktop/src-tauri/capabilities/default.json`.
   - Keep every entry a valid URLPattern: one invalid entry makes Tauri reject the whole scope.
-  - `http_scope_allows_local_models_and_blocks_vendor_hosts` in `apps/desktop/src-tauri/src/lib.rs` must keep passing.
+  - `http_scope_allows_local_models_and_blocks_vendor_hosts` in `tools/webview-http-scope` must keep passing (`cargo test` in that folder; CI runs it on every push).
 - **Never re-enable hosted or account features.** Sign-in and billing are local stand-ins (`apps/desktop/src/auth/context.tsx` and `billing.tsx`). Do not re-enable the vendor's hosted providers (the `"anarlog"` provider id), Supabase, PostHog, Sentry, the updater or CloudSync networking.
 - **Vendor code is legacy.** Code that still references anarlog.so, Supabase, sharing, teams or CloudSync is being removed, so don't build new features on it.
 
