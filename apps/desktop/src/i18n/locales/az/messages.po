@@ -597,10 +597,6 @@ msgstr ""
 msgid "A folder with this name already exists."
 msgstr ""
 
-#: src/resource-sharing/share-dialog.tsx
-msgid "A guest can access one shared item for free. Add them to your Team when they need more."
-msgstr ""
-
 #: src/settings/stats/insights.tsx
 msgid "A little more history will help"
 msgstr ""
@@ -691,20 +687,6 @@ msgstr ""
 msgid "Accepted · Waiting for trial to start"
 msgstr ""
 
-#: src/shared-notes/index.tsx
-msgid "Access no longer available"
-msgstr ""
-
-#: src/session-sharing/management-panel.tsx
-msgid "Access settings could not be loaded."
-msgstr ""
-
-#: src/session-sharing/access-management.tsx
-#: src/session-sharing/index.tsx
-#: src/session-sharing/management-panel.tsx
-msgid "Access updated."
-msgstr ""
-
 #: src/onboarding/permissions.tsx
 #: src/settings/general/permissions.tsx
 #: src/sidebar/settings-nav-groups.ts
@@ -750,7 +732,6 @@ msgid "Activity over the past year"
 msgstr ""
 
 #: src/contacts/shared.tsx
-#: src/resource-sharing/share-dialog.tsx
 #: src/settings/dictionary/index.tsx
 #: src/settings/dictionary/replacements.tsx
 #: src/settings/todo/github.tsx
@@ -775,10 +756,6 @@ msgstr ""
 
 #: src/settings/dictionary/replacements.tsx
 msgid "Add {term}"
-msgstr ""
-
-#: src/resource-sharing/library.tsx
-msgid "Add a copy"
 msgstr ""
 
 #: src/automations/starters.tsx
@@ -1135,15 +1112,6 @@ msgstr ""
 msgid "answered from the class; open one to see"
 msgstr ""
 
-#: src/session-sharing/general-access.tsx
-msgid "Anyone with the link"
-msgstr ""
-
-#: src/session-sharing/index.tsx
-#: src/session-sharing/management-panel.tsx
-msgid "Anyone with the link can view. Link copied."
-msgstr ""
-
 #: src/settings/ai/shared/index.tsx
 #: src/sidebar/settings-nav-groups.ts
 msgid "API Key"
@@ -1201,10 +1169,6 @@ msgstr ""
 
 #: src/edit/tab-content.tsx
 msgid "Apply to summary"
-msgstr ""
-
-#: src/session-sharing/access-management.tsx
-msgid "Approve"
 msgstr ""
 
 #: src/settings/general/camera-watermark.tsx
@@ -1287,10 +1251,6 @@ msgstr ""
 msgid "Attach up to three past summaries you like. Mirna will learn how you prefer meeting notes to be structured and written."
 msgstr ""
 
-#: src/session-sharing/attachment-management.ts
-msgid "Attachment settings updated."
-msgstr ""
-
 #: src/settings/general/index.tsx
 #: src/settings/general/permissions.tsx
 msgid "Audio"
@@ -1303,10 +1263,6 @@ msgstr ""
 #: src/settings/general/audio-settings.tsx
 #: src/sidebar/settings-nav-groups.ts
 msgid "Audio file retention"
-msgstr ""
-
-#: src/session-sharing/attachment-controls.tsx
-msgid "Audio is not available on this device."
 msgstr ""
 
 #: src/lock/screen.tsx
@@ -1387,7 +1343,6 @@ msgstr ""
 #: src/calendar/components/event-chip.tsx
 #: src/instruction/index.tsx
 #: src/lesson/review/review-player.tsx
-#: src/session-sharing/delivery-panel.tsx
 #: src/settings/general/e2ee-setup.tsx
 #: src/sidebar/custom-sidebar-header.tsx
 msgid "Back"
@@ -1521,29 +1476,14 @@ msgstr ""
 msgid "Camera access"
 msgstr ""
 
-#: src/session-sharing/access-management.tsx
-msgid "Can comment"
-msgstr ""
-
-#: src/session-sharing/access-management.tsx
-msgid "Can edit"
-msgstr ""
-
 #: src/settings/ai/stt/select.tsx
 msgid "Can transcribe while the meeting is happening."
 msgstr ""
 
-#: src/session-sharing/access-management.tsx
-msgid "Can view"
-msgstr ""
-
 #: src/calendar/components/apple/permission.tsx
-#: src/folders/folder-editor.tsx
 #: src/imports/screen.tsx
 #: src/lesson/components/new-lesson-dialog.tsx
 #: src/lesson/components/subject-sections.tsx
-#: src/resource-sharing/library.tsx
-#: src/session-sharing/comments.tsx
 #: src/session/components/outer-header/overflow/trim-recording.tsx
 #: src/settings/ai/llm/subscriptions/connect.tsx
 #: src/settings/crm/index.tsx
@@ -1791,7 +1731,6 @@ msgstr ""
 msgid "Choose a .bin model"
 msgstr ""
 
-#: src/session-sharing/delivery-panel.tsx
 #: src/settings/automations/starter-config.tsx
 msgid "Choose a channel"
 msgstr ""
@@ -1940,10 +1879,6 @@ msgstr ""
 msgid "Choose which day begins your calendar week."
 msgstr ""
 
-#: src/settings/general/default-share-access.tsx
-msgid "Choose who can access notes from new meetings."
-msgstr ""
-
 #: src/settings/team/index.tsx
 msgid "Claim email domain"
 msgstr ""
@@ -2084,38 +2019,12 @@ msgstr ""
 msgid "Cloud"
 msgstr ""
 
-#: src/settings/developers/cloud-api.tsx
 #: src/sidebar/settings-nav-groups.ts
 msgid "Cloud API & Connectors"
 msgstr ""
 
-#: src/settings/developers/cloud-api.tsx
-msgid "Cloud API disabled and readable copies deleted"
-msgstr ""
-
-#: src/settings/developers/cloud-api.tsx
-msgid "Cloud API enabled — {uploaded} meetings uploaded"
-msgstr ""
-
-#: src/settings/developers/cloud-api.tsx
-msgid "Cloud API enabled — 1 meeting uploaded"
-msgstr ""
-
-#: src/settings/developers/cloud-api.tsx
-msgid "Cloud API enabled, but existing meetings could not be uploaded. Mirna will retry."
-msgstr ""
-
-#: src/settings/developers/cloud-api.tsx
-msgid "Cloud API key copied"
-msgstr ""
-
-#: src/settings/developers/cloud-api.tsx
 #: src/sidebar/settings-nav-groups.ts
 msgid "Cloud API keys"
-msgstr ""
-
-#: src/settings/developers/cloud-api.tsx
-msgid "Cloud API URL copied"
 msgstr ""
 
 #: src/sidebar/footer.tsx
@@ -2146,10 +2055,6 @@ msgstr ""
 
 #: src/sidebar/footer.tsx
 msgid "Cloud transcription"
-msgstr ""
-
-#: src/session-sharing/comments.tsx
-msgid "Collaborator"
 msgstr ""
 
 #: src/automations/starters.tsx
@@ -2185,22 +2090,6 @@ msgstr ""
 
 #: src/task/resource-view.tsx
 msgid "comment"
-msgstr ""
-
-#: src/session-sharing/comments.tsx
-msgid "Comment"
-msgstr ""
-
-#: src/session-sharing/comments.tsx
-msgid "Comment is too long."
-msgstr ""
-
-#: src/session-sharing/comments.tsx
-msgid "Comment on selected text"
-msgstr ""
-
-#: src/session-sharing/comments.tsx
-msgid "Comment on the selected text…"
 msgstr ""
 
 #: src/task/resource-view.tsx
@@ -2268,7 +2157,6 @@ msgstr ""
 msgid "Configure Providers"
 msgstr ""
 
-#: src/folders/folder-editor.tsx
 #: src/session/components/note-input/transcript/renderer/speaker-assign.tsx
 msgid "Confirm"
 msgstr ""
@@ -2345,13 +2233,8 @@ msgstr ""
 msgid "Connect Outlook"
 msgstr ""
 
-#: src/session-sharing/delivery-panel.tsx
 #: src/settings/automations/starter-config.tsx
 msgid "Connect Slack"
-msgstr ""
-
-#: src/session-sharing/delivery-panel.tsx
-msgid "Connect Slack to choose a channel for this recap."
 msgstr ""
 
 #: src/instruction/index.tsx
@@ -2401,10 +2284,6 @@ msgstr ""
 #: src/auth/connect-local-library-dialog.tsx
 #: src/settings/sync/index.tsx
 msgid "Connecting..."
-msgstr ""
-
-#: src/settings/developers/cloud-api.tsx
-msgid "Connector"
 msgstr ""
 
 #: src/contacts/contact-page-header.tsx
@@ -2486,13 +2365,8 @@ msgstr ""
 #: src/session/components/note-input/transcript/renderer/segment.tsx
 #: src/session/components/note-input/transcript/renderer/selection-menu.tsx
 #: src/settings/ai/llm/subscriptions/connect.tsx
-#: src/settings/developers/cloud-api.tsx
 #: src/settings/developers/webhooks.tsx
 msgid "Copy"
-msgstr ""
-
-#: src/settings/developers/cloud-api.tsx
-msgid "Copy {label} URL"
 msgstr ""
 
 #: src/dictation/recovery.tsx
@@ -2520,8 +2394,6 @@ msgstr ""
 msgid "Copy LaTeX"
 msgstr ""
 
-#: src/session-sharing/draft-panel.tsx
-#: src/session-sharing/management-panel.tsx
 #: src/settings/referrals.tsx
 msgid "Copy link"
 msgstr ""
@@ -2536,10 +2408,6 @@ msgstr ""
 
 #: src/settings/general/e2ee-setup.tsx
 msgid "Copy recovery key"
-msgstr ""
-
-#: src/settings/developers/cloud-api.tsx
-msgid "Copy this key now — it is only shown once."
 msgstr ""
 
 #: src/settings/developers/webhooks.tsx
@@ -2567,10 +2435,6 @@ msgstr ""
 msgid "Could not copy the MCP configuration"
 msgstr ""
 
-#: src/session-sharing/management-panel.tsx
-msgid "Could not copy the share link."
-msgstr ""
-
 #: src/settings/dictation.tsx
 msgid "Could not copy the transcript. Select the text above to copy it."
 msgstr ""
@@ -2583,24 +2447,12 @@ msgstr ""
 msgid "Could not create the pre-meeting brief. Try again."
 msgstr ""
 
-#: src/session-sharing/invitation-management.ts
-msgid "Could not create these invitations."
-msgstr ""
-
-#: src/session-sharing/invitation-management.ts
-msgid "Could not create this invitation."
-msgstr ""
-
 #: src/automations/actions.ts
 msgid "Could not delete the automation"
 msgstr ""
 
 #: src/session/hooks/useDeleteSession.ts
 msgid "Could not delete this note. Please try again."
-msgstr ""
-
-#: src/session-sharing/delivery-management.ts
-msgid "Could not email the meeting notes."
 msgstr ""
 
 #: src/session/components/outer-header/overflow/export-modal.tsx
@@ -2615,10 +2467,6 @@ msgstr ""
 msgid "Could not identify this device. Try again."
 msgstr ""
 
-#: src/session-sharing/delivery-panel.tsx
-msgid "Could not load Slack channels. Reconnect Slack and try again."
-msgstr ""
-
 #: src/settings/sync/log.tsx
 msgid "Could not load sync logs."
 msgstr ""
@@ -2630,14 +2478,6 @@ msgstr ""
 #: src/settings/general/primary-recording-device.tsx
 #: src/settings/sync/index.tsx
 msgid "Could not load your devices."
-msgstr ""
-
-#: src/session-sharing/management-panel.tsx
-msgid "Could not open the web copy."
-msgstr ""
-
-#: src/session-sharing/management-panel.tsx
-msgid "Could not publish the desktop edits. Check the latest web copy and try again."
 msgstr ""
 
 #: src/crm/enrich-contact.tsx
@@ -2676,14 +2516,6 @@ msgstr ""
 msgid "Could not save the folder."
 msgstr ""
 
-#: src/session-sharing/delivery-management.ts
-msgid "Could not send the meeting notes to Slack."
-msgstr ""
-
-#: src/session-sharing/index.tsx
-msgid "Could not start sign-in."
-msgstr ""
-
 #: src/shared/integration.ts
 msgid "Could not start the integration setup. Try again."
 msgstr ""
@@ -2700,14 +2532,6 @@ msgstr ""
 msgid "Could not transcribe voice input"
 msgstr ""
 
-#: src/session-sharing/attachment-management.ts
-msgid "Could not update attachment sharing."
-msgstr ""
-
-#: src/session-sharing/management-panel.tsx
-msgid "Could not update general access."
-msgstr ""
-
 #: src/settings/automations/index.tsx
 #: src/settings/automations/workflow-builder.tsx
 msgid "Could not update the automation"
@@ -2720,10 +2544,6 @@ msgstr ""
 
 #: src/session/components/outer-header/metadata/date.tsx
 msgid "Could not update the note date."
-msgstr ""
-
-#: src/session-sharing/access-management.tsx
-msgid "Could not update this person's access."
 msgstr ""
 
 #: src/settings/ai/stt/local-file-model.tsx
@@ -2897,16 +2717,8 @@ msgstr ""
 msgid "Create a shared workspace"
 msgstr ""
 
-#: src/resource-sharing/share-dialog.tsx
-msgid "Create a Team to share a library"
-msgstr ""
-
 #: src/onboarding/index.tsx
 msgid "Create account"
-msgstr ""
-
-#: src/settings/developers/cloud-api.tsx
-msgid "Create key"
 msgstr ""
 
 #: src/automations/starters.tsx
@@ -3045,15 +2857,10 @@ msgstr ""
 msgid "Default"
 msgstr ""
 
-#: src/folders/folder-editor.tsx
-msgid "Default access"
-msgstr ""
-
 #: src/settings/general/main-language.tsx
 msgid "Default language for transcription and AI responses."
 msgstr ""
 
-#: src/settings/general/default-share-access.tsx
 #: src/sidebar/settings-nav-groups.ts
 msgid "Default sharing"
 msgstr ""
@@ -3093,10 +2900,6 @@ msgstr ""
 msgid "Delete automation"
 msgstr ""
 
-#: src/session-sharing/comments.tsx
-msgid "Delete comment"
-msgstr ""
-
 #: src/sidebar/timeline/item.tsx
 msgid "Delete Event"
 msgstr ""
@@ -3130,10 +2933,6 @@ msgstr ""
 msgid "Deleting removes the workspace for everyone. Transfer ownership first if you only want to leave."
 msgstr ""
 
-#: src/session-sharing/access-management.tsx
-msgid "Deny"
-msgstr ""
-
 #: src/settings/ai/shared/model-combobox.tsx
 #: src/settings/ai/stt/select.tsx
 msgid "Deprecated"
@@ -3141,10 +2940,6 @@ msgstr ""
 
 #: src/templates/template-form.tsx
 msgid "Describe the template purpose..."
-msgstr ""
-
-#: src/session-sharing/management-panel.tsx
-msgid "Desktop edits published. Sharing resumed."
 msgstr ""
 
 #: src/settings/general/notification.tsx
@@ -3268,7 +3063,6 @@ msgstr ""
 
 #: src/lesson/review/review-player.tsx
 #: src/promises/page.tsx
-#: src/resource-sharing/share-dialog.tsx
 #: src/settings/sync/index.tsx
 msgid "Done"
 msgstr ""
@@ -3433,23 +3227,12 @@ msgid "email"
 msgstr ""
 
 #: src/contacts/details.tsx
-#: src/session-sharing/delivery-panel.tsx
 #: src/settings/dictation-engine.tsx
 #: src/settings/general/account-profile.tsx
 #: src/settings/team/index.tsx
 msgid "Email"
 msgstr ""
 
-#: src/session-sharing/delivery-panel.tsx
-msgid "Email meeting notes"
-msgstr ""
-
-#: src/session-sharing/delivery-panel.tsx
-msgid "Email or name"
-msgstr ""
-
-#: src/session-sharing/access-management.tsx
-#: src/session-sharing/invitation-management.ts
 #: src/settings/team/invitation.ts
 msgid "Email unavailable. Invite link copied instead."
 msgstr ""
@@ -3479,10 +3262,6 @@ msgstr ""
 msgid "Enable {0}"
 msgstr ""
 
-#: src/settings/developers/cloud-api.tsx
-msgid "Enable Cloud API & Connectors"
-msgstr ""
-
 #: src/settings/dictation.tsx
 #: src/sidebar/settings-nav-groups.ts
 msgid "Enable dictation"
@@ -3492,10 +3271,6 @@ msgstr ""
 #: src/settings/automations/workflow-builder.tsx
 #: src/sidebar/automations.tsx
 msgid "Enabled"
-msgstr ""
-
-#: src/settings/developers/cloud-api.tsx
-msgid "Enabling it uploads a separate server-readable copy of your meeting titles, notes, summaries, participants, action items, and transcripts. Your normal cloud sync stays end-to-end encrypted. Turning it off deletes the server-readable copies."
 msgstr ""
 
 #: src/session/components/outer-header/overflow/trim-recording.tsx
@@ -3583,30 +3358,6 @@ msgstr ""
 
 #: src/settings/automations/google-drive-config.tsx
 msgid "Every note summarized after enabling this automation is saved here as one file with its summary and transcript in the selected format. Mirna must be open."
-msgstr ""
-
-#. placeholder {0}: owned.workspaceName
-#. placeholder {0}: workspace.name
-#: src/folders/folder-editor.tsx
-#: src/resource-sharing/share-dialog.tsx
-#: src/session-sharing/general-access.tsx
-msgid "Everyone in {0}"
-msgstr ""
-
-#: src/folders/sidebar.tsx
-msgid "Everyone in {name}"
-msgstr ""
-
-#: src/settings/general/default-share-access.tsx
-msgid "Everyone in {workspaceLabel}"
-msgstr ""
-
-#: src/resource-sharing/share-dialog.tsx
-msgid "Everyone in the Team"
-msgstr ""
-
-#: src/settings/general/default-share-access.tsx
-msgid "Everyone in the workspace"
 msgstr ""
 
 #: src/promises/page.tsx
@@ -3877,10 +3628,6 @@ msgstr ""
 msgid "Folder"
 msgstr ""
 
-#: src/resource-sharing/share-dialog.tsx
-msgid "Folder access controls and reusable sharing are included with Pro."
-msgstr ""
-
 #: src/folders/folder-editor.tsx
 msgid "Folder actions"
 msgstr ""
@@ -4056,11 +3803,6 @@ msgstr ""
 msgid "From your notes"
 msgstr ""
 
-#: src/session-sharing/draft-panel.tsx
-#: src/session-sharing/management-panel.tsx
-msgid "Full access"
-msgstr ""
-
 #: src/lesson/review/review-player.tsx
 msgid "Full screen"
 msgstr ""
@@ -4076,10 +3818,6 @@ msgstr ""
 #: src/settings/general/index.tsx
 #: src/sidebar/settings-nav-groups.ts
 msgid "General"
-msgstr ""
-
-#: src/session-sharing/general-access.tsx
-msgid "General access"
 msgstr ""
 
 #: src/session/components/note-input/enhanced/index.tsx
@@ -4226,18 +3964,6 @@ msgstr ""
 
 #: src/sidebar/note-filter-menu.tsx
 msgid "Grouping, {groupingLabel}"
-msgstr ""
-
-#: src/resource-sharing/share-dialog.tsx
-msgid "Guest access"
-msgstr ""
-
-#: src/resource-sharing/share-dialog.tsx
-msgid "Guest email"
-msgstr ""
-
-#: src/resource-sharing/share-dialog.tsx
-msgid "guest@company.com"
 msgstr ""
 
 #: src/settings/developers/index.tsx
@@ -4681,28 +4407,16 @@ msgstr ""
 msgid "Into your default list, with the note and the moment"
 msgstr ""
 
-#: src/session-sharing/access-management.tsx
 #: src/settings/team/index.tsx
 msgid "Invitation pending"
 msgstr ""
 
-#: src/session-sharing/access-management.tsx
-#: src/session-sharing/invitation-management.ts
 #: src/settings/team/invitation.ts
 msgid "Invitation sent."
 msgstr ""
 
 #: src/settings/team/index.tsx
 msgid "Invitations"
-msgstr ""
-
-#: src/session-sharing/invitation-management.ts
-msgid "Invitations sent."
-msgstr ""
-
-#: src/resource-sharing/share-dialog.tsx
-#: src/session-sharing/invite-recipients.tsx
-msgid "Invite"
 msgstr ""
 
 #: src/settings/referrals.tsx
@@ -4719,27 +4433,12 @@ msgstr ""
 msgid "Invite link copied"
 msgstr ""
 
-#: src/session-sharing/draft-panel.tsx
-#: src/session-sharing/management-panel.tsx
-msgid "Invite people"
-msgstr ""
-
-#: src/session-sharing/draft-panel.tsx
-#: src/session-sharing/management-panel.tsx
-msgid "Invite people to this note."
-msgstr ""
-
 #: src/settings/team/index.tsx
 msgid "Invite teammates, share notes across the workspace, and manage who has access. Your personal notes stay private."
 msgstr ""
 
 #: src/settings/team/index.tsx
 msgid "Invite teammates, share notes across the workspace, and manage who has access. Your personal notes stay private. Pending invitations are free. New members are billed from when they join."
-msgstr ""
-
-#. placeholder {0}: sent.length
-#: src/session-sharing/invitation-management.ts
-msgid "Invited {0}. Could not invite {failed}. Try again."
 msgstr ""
 
 #. placeholder {0}: invitation.invitedByEmail
@@ -4825,10 +4524,6 @@ msgstr ""
 msgid "Keep a voiceprint of every speaker, so anyone you name is recognized in later meetings. When off, Mirna asks before remembering someone's voice. Voiceprints never leave this device, and unnamed ones are deleted after 45 days."
 msgstr ""
 
-#: src/session-sharing/management-panel.tsx
-msgid "Keep desktop edits"
-msgstr ""
-
 #: src/settings/team/index.tsx
 msgid "Keep forever"
 msgstr ""
@@ -4887,10 +4582,6 @@ msgstr ""
 
 #: src/dictation/recovery.tsx
 msgid "Kept on this device for 24 hours. Mirna never inserts these by itself."
-msgstr ""
-
-#: src/settings/developers/cloud-api.tsx
-msgid "Key name (e.g. Claude Code)"
 msgstr ""
 
 #: src/lesson/review/drafts.ts
@@ -5152,10 +4843,6 @@ msgstr ""
 msgid "Let apps on this Mac ask Mirna"
 msgstr ""
 
-#: src/session-sharing/attachment-controls.tsx
-msgid "Let people with access play the recording."
-msgstr ""
-
 #: src/settings/dictation-engine.tsx
 msgid "Lets transcription and cleanup see a short snippet of the focused app to spell names right. Password fields, private windows and excluded apps are never read, and nothing is stored."
 msgstr ""
@@ -5239,13 +4926,8 @@ msgstr ""
 msgid "Loading calendars..."
 msgstr ""
 
-#: src/session-sharing/delivery-panel.tsx
 #: src/settings/automations/starter-config.tsx
 msgid "Loading channels…"
-msgstr ""
-
-#: src/settings/developers/cloud-api.tsx
-msgid "Loading Cloud API access"
 msgstr ""
 
 #: src/settings/sync/index.tsx
@@ -5577,23 +5259,6 @@ msgstr ""
 msgid "Meeting info"
 msgstr ""
 
-#: src/session-sharing/delivery-management.ts
-#: src/session-sharing/index.tsx
-msgid "Meeting note sent."
-msgstr ""
-
-#. placeholder {0}: actionResult.channelName
-#. placeholder {0}: channel.name
-#: src/session-sharing/delivery-management.ts
-#: src/session-sharing/index.tsx
-msgid "Meeting notes sent to #{0}."
-msgstr ""
-
-#: src/session-sharing/delivery-management.ts
-#: src/session-sharing/index.tsx
-msgid "Meeting notes sent."
-msgstr ""
-
 #: src/settings/general/index.tsx
 #: src/sidebar/settings-nav-groups.ts
 msgid "Meetings"
@@ -5778,10 +5443,6 @@ msgstr ""
 msgid "Mirna could not generate this summary because you were not signed in. Sign in, then try again."
 msgstr ""
 
-#: src/shared-notes/index.tsx
-msgid "Mirna could not read the local shared-note cache."
-msgstr ""
-
 #: src/settings/sync/index.tsx
 msgid "Mirna could not start cloud sync on this device."
 msgstr ""
@@ -5818,10 +5479,6 @@ msgstr ""
 msgid "Mirna left {app}'s blur or background on because it couldn't confirm Mirna Camera hides your room yet."
 msgstr ""
 
-#: src/session-sharing/access-management.tsx
-msgid "Mirna member"
-msgstr ""
-
 #: src/onboarding/index.tsx
 msgid "Mirna needs access to your microphone and system audio to record and transcribe your meetings"
 msgstr ""
@@ -5855,10 +5512,6 @@ msgstr ""
 #. placeholder {0}: statuses.length
 #: src/settings/developers/skills.tsx
 msgid "Mirna skill added to {0} agents"
-msgstr ""
-
-#: src/session-sharing/access-management.tsx
-msgid "Mirna user"
 msgstr ""
 
 #: src/settings/sync/index.tsx
@@ -5928,7 +5581,6 @@ msgid "More"
 msgstr ""
 
 #: src/imports/screen.tsx
-#: src/session-sharing/delivery-panel.tsx
 #: src/settings/crm/index.tsx
 msgid "More options"
 msgstr ""
@@ -6064,11 +5716,6 @@ msgstr ""
 
 #: src/main/windows-title-bar.tsx
 msgid "New Note"
-msgstr ""
-
-#. placeholder {0}: accessConfirmation?.label
-#: src/folders/folder-editor.tsx
-msgid "New notes in this folder will be shared with {0} once their summary is ready. Notes already in the folder are not changed."
 msgstr ""
 
 #: src/settings/referrals.tsx
@@ -6327,10 +5974,6 @@ msgstr ""
 msgid "No sentence with this word in the transcript."
 msgstr ""
 
-#: src/sidebar/shared-notes.tsx
-msgid "No shared notes"
-msgstr ""
-
 #: src/settings/stats/insights.tsx
 msgid "No single busiest day"
 msgstr ""
@@ -6425,10 +6068,6 @@ msgstr ""
 msgid "Not installed"
 msgstr ""
 
-#: src/session-sharing/invite-recipients.tsx
-msgid "Not invited"
-msgstr ""
-
 #: src/billing/trial-payment-reminder-dialog.tsx
 #: src/session/components/note-input/transcript/renderer/speaker-assign.tsx
 msgid "Not now"
@@ -6461,10 +6100,6 @@ msgstr ""
 
 #: src/settings/phone/index.tsx
 msgid "Not seen yet"
-msgstr ""
-
-#: src/resource-sharing/share-dialog.tsx
-msgid "Not shared with a Team"
 msgstr ""
 
 #: src/sidebar/toast/undo-delete-toast.tsx
@@ -6633,17 +6268,8 @@ msgstr ""
 msgid "Ones you keep missing"
 msgstr ""
 
-#: src/folders/folder-editor.tsx
-#: src/settings/general/default-share-access.tsx
-msgid "Only me"
-msgstr ""
-
 #: src/promises/page.tsx
 msgid "Only my promises"
-msgstr ""
-
-#: src/session-sharing/general-access.tsx
-msgid "Only people invited"
 msgstr ""
 
 #: src/settings/todo/github.tsx
@@ -6761,7 +6387,6 @@ msgstr ""
 msgid "Open System Settings"
 msgstr ""
 
-#: src/resource-sharing/share-dialog.tsx
 #: src/settings/general/billing.tsx
 msgid "Open Teams"
 msgstr ""
@@ -6786,10 +6411,6 @@ msgstr ""
 msgid "Open the note here"
 msgstr ""
 
-#: src/session-sharing/management-panel.tsx
-msgid "Open web copy"
-msgstr ""
-
 #: src/people/page.tsx
 msgid "Open, both ways"
 msgstr ""
@@ -6799,9 +6420,7 @@ msgid "Opening sign-in…"
 msgstr ""
 
 #: src/imports/screen.tsx
-#: src/session-sharing/index.tsx
 #: src/session/components/note-input/enhanced/enhance-error.tsx
-#: src/shared-notes/index.tsx
 msgid "Opening…"
 msgstr ""
 
@@ -6984,19 +6603,8 @@ msgstr ""
 msgid "People and sources"
 msgstr ""
 
-#: src/folders/folder-editor.tsx
-#: src/folders/sidebar.tsx
-#: src/settings/general/default-share-access.tsx
-msgid "People in the meeting"
-msgstr ""
-
 #: src/settings/team/email-auto-join.tsx
 msgid "People with a verified @{domain} email join this team when they sign in. Billing starts when they join and is prorated for the remaining billing period."
-msgstr ""
-
-#: src/session-sharing/draft-panel.tsx
-#: src/session-sharing/management-panel.tsx
-msgid "People with access"
 msgstr ""
 
 #: src/lesson/components/new-lesson-dialog.tsx
@@ -7005,10 +6613,6 @@ msgstr ""
 
 #: src/settings/other-apps/index.tsx
 msgid "People's details"
-msgstr ""
-
-#: src/session-sharing/access-management.tsx
-msgid "Permission for {label}"
 msgstr ""
 
 #: src/calendar/components/apple/permission.tsx
@@ -7208,10 +6812,6 @@ msgstr ""
 msgid "Post recording disclosure in meeting chat"
 msgstr ""
 
-#: src/session-sharing/delivery-panel.tsx
-msgid "Post the meeting summary to a channel you can access."
-msgstr ""
-
 #: src/automations/starters.tsx
 msgid "Post to a channel"
 msgstr ""
@@ -7389,10 +6989,6 @@ msgstr ""
 msgid "Protect cloud sync"
 msgstr ""
 
-#: src/session-sharing/general-access.tsx
-msgid "Public on the web"
-msgstr ""
-
 #: src/lesson/review/review-pieces.tsx
 msgid "Put all of them in order. The order from class shows here."
 msgstr ""
@@ -7541,7 +7137,6 @@ msgstr ""
 msgid "Recent CloudSync entries from the app log."
 msgstr ""
 
-#: src/session-sharing/delivery-panel.tsx
 #: src/settings/team/index.tsx
 msgid "Recipient email"
 msgstr ""
@@ -7575,7 +7170,6 @@ msgstr ""
 msgid "Reconnect required for {0} Calendar"
 msgstr ""
 
-#: src/session-sharing/delivery-panel.tsx
 #: src/settings/automations/starter-config.tsx
 msgid "Reconnect Slack"
 msgstr ""
@@ -7733,16 +7327,6 @@ msgstr ""
 msgid "Reminders"
 msgstr ""
 
-#: src/settings/developers/cloud-api.tsx
-msgid "Remote MCP"
-msgstr ""
-
-#: src/settings/developers/cloud-api.tsx
-msgid "Remote MCP URL copied"
-msgstr ""
-
-#: src/resource-sharing/share-dialog.tsx
-#: src/session-sharing/access-management.tsx
 #: src/settings/phone/index.tsx
 #: src/sidebar/automations.tsx
 msgid "Remove"
@@ -7910,11 +7494,6 @@ msgstr ""
 msgid "Request transfer"
 msgstr ""
 
-#. placeholder {0}: capabilityLabels[entry.capability].toLowerCase()
-#: src/session-sharing/access-management.tsx
-msgid "Requested {0}"
-msgstr ""
-
 #: src/settings/team/index.tsx
 msgid "Require SSO"
 msgstr ""
@@ -7936,10 +7515,6 @@ msgstr ""
 msgid "Resend invitation"
 msgstr ""
 
-#: src/session-sharing/access-management.tsx
-msgid "Resend invite"
-msgstr ""
-
 #: src/calendar/components/apple/permission.tsx
 #: src/settings/ai/shared/index.tsx
 msgid "Reset"
@@ -7953,17 +7528,9 @@ msgstr ""
 msgid "Reset to Downloads"
 msgstr ""
 
-#: src/session-sharing/management-panel.tsx
-msgid "Resolve the web and desktop edits before inviting anyone."
-msgstr ""
-
 #: src/settings/general/notification.tsx
 #: src/sidebar/settings-nav-groups.ts
 msgid "Respect Do-Not-Disturb mode"
-msgstr ""
-
-#: src/settings/developers/cloud-api.tsx
-msgid "REST API"
 msgstr ""
 
 #: src/sidebar/toast/registry.tsx
@@ -8438,10 +8005,6 @@ msgstr ""
 msgid "Select day"
 msgstr ""
 
-#: src/settings/general/default-share-access.tsx
-msgid "Select default sharing"
-msgstr ""
-
 #: src/session/components/folder-picker.tsx
 msgid "Select folder"
 msgstr ""
@@ -8463,10 +8026,6 @@ msgstr ""
 msgid "Select..."
 msgstr ""
 
-#: src/session-sharing/delivery-panel.tsx
-msgid "Send"
-msgstr ""
-
 #: src/contacts/organization-details.tsx
 msgid "Send email"
 msgstr ""
@@ -8486,14 +8045,6 @@ msgstr ""
 
 #: src/automations/starters.tsx
 msgid "Send the recap to the selected Slack channel."
-msgstr ""
-
-#: src/session-sharing/delivery-panel.tsx
-msgid "Send the summary in the email. Replies go directly to you."
-msgstr ""
-
-#: src/session-sharing/delivery-panel.tsx
-msgid "Send to Slack"
 msgstr ""
 
 #: src/settings/sync/index.tsx
@@ -8576,52 +8127,12 @@ msgstr ""
 msgid "Shaky"
 msgstr ""
 
-#: src/resource-sharing/share-dialog.tsx
-#: src/session-sharing/draft-panel.tsx
-#: src/session-sharing/index.tsx
-#: src/session-sharing/management-panel.tsx
-msgid "Share"
-msgstr ""
-
-#: src/resource-sharing/share-dialog.tsx
-msgid "Share {title}"
-msgstr ""
-
 #: src/automations/starters.tsx
 msgid "Share a meeting recap in Slack"
 msgstr ""
 
-#: src/session-sharing/attachment-controls.tsx
-msgid "Share audio"
-msgstr ""
-
-#: src/session-sharing/index.tsx
-#: src/session-sharing/management-panel.tsx
-msgid "Share link copied."
-msgstr ""
-
-#: src/folders/folder-editor.tsx
-msgid "Share new notes in this folder when their summary is ready. You can still change access on each note."
-msgstr ""
-
-#: src/folders/folder-editor.tsx
-msgid "Share new notes in this folder?"
-msgstr ""
-
-#: src/session-sharing/index.tsx
-msgid "Share note"
-msgstr ""
-
-#: src/session-sharing/index.tsx
-msgid "Share notes with others"
-msgstr ""
-
 #: src/lesson/components/course-panel.tsx
 msgid "Share of each lesson in {languageLabel}"
-msgstr ""
-
-#: src/resource-sharing/share-dialog.tsx
-msgid "Share one item with a guest, or add it to a Team for everyone."
 msgstr ""
 
 #: src/session/components/outer-header/record-control.tsx
@@ -8637,27 +8148,6 @@ msgstr "İstifadə datasını paylaşın"
 msgid "Shared across cloud sync and your workspaces."
 msgstr ""
 
-#: src/shared-notes/index.tsx
-msgid "Shared link · View only"
-msgstr ""
-
-#: src/sidebar/shared-notes.tsx
-#: src/sidebar/timeline/item.tsx
-msgid "Shared note"
-msgstr ""
-
-#: src/shared-notes/index.tsx
-msgid "Shared note · Owner"
-msgstr ""
-
-#: src/shared-notes/index.tsx
-msgid "Shared note unavailable"
-msgstr ""
-
-#: src/shared-notes/index.tsx
-msgid "Shared notes are tied to the account they were shared with."
-msgstr ""
-
 #: src/session/components/note-input/meeting-screen-gallery.tsx
 msgid "Shared screen at {time}"
 msgstr ""
@@ -8666,36 +8156,12 @@ msgstr ""
 msgid "Shared screens"
 msgstr ""
 
-#: src/session/components/note-input/header-shared-note.tsx
-msgid "Shared summary"
-msgstr ""
-
-#: src/resource-sharing/library.tsx
-msgid "Shared with me"
-msgstr ""
-
-#: src/shared-notes/index.tsx
-msgid "Shared with me · Can comment"
-msgstr ""
-
-#: src/shared-notes/index.tsx
-msgid "Shared with me · Can edit"
-msgstr ""
-
-#: src/shared-notes/index.tsx
-msgid "Shared with me · View only"
-msgstr ""
-
 #: src/settings/team/index.tsx
 msgid "Shares (30d)"
 msgstr ""
 
 #: src/settings/team/index.tsx
 msgid "Sharing domain"
-msgstr ""
-
-#: src/session-sharing/management-panel.tsx
-msgid "Sharing paused to protect your edits"
 msgstr ""
 
 #: src/lesson/review/review-player.tsx
@@ -8858,12 +8324,9 @@ msgstr ""
 msgid "Show your camera with a badge saying Mirna is taking notes in apps where you pick Mirna Camera."
 msgstr ""
 
-#: src/resource-sharing/share-dialog.tsx
-#: src/session-sharing/index.tsx
 #: src/session/components/note-input/enhanced/enhance-error.tsx
 #: src/settings/referrals.tsx
 #: src/settings/sync/index.tsx
-#: src/shared-notes/index.tsx
 #: src/sidebar/toast/registry.tsx
 msgid "Sign in"
 msgstr ""
@@ -8878,10 +8341,6 @@ msgstr ""
 
 #: src/settings/todo/github.tsx
 msgid "Sign in for private repo access."
-msgstr ""
-
-#: src/folders/sidebar.tsx
-msgid "Sign in to add this folder"
 msgstr ""
 
 #: src/settings/general/primary-recording-device.tsx
@@ -8927,24 +8386,8 @@ msgstr ""
 msgid "Sign in to see your referral invites."
 msgstr ""
 
-#: src/session-sharing/index.tsx
-msgid "Sign in to share"
-msgstr ""
-
-#: src/resource-sharing/share-dialog.tsx
-msgid "Sign in to share folders, templates, and automations."
-msgstr ""
-
-#: src/session-sharing/index.tsx
-msgid "Sign in to share this note with others."
-msgstr ""
-
 #: src/settings/sync/index.tsx
 msgid "Sign in to use cloud sync"
-msgstr ""
-
-#: src/shared-notes/index.tsx
-msgid "Sign in to view this shared note"
 msgstr ""
 
 #: src/instruction/index.tsx
@@ -9039,10 +8482,6 @@ msgstr ""
 #: src/lesson/review/review-player.tsx
 #: src/onboarding/index.tsx
 msgid "Skipped"
-msgstr ""
-
-#: src/session-sharing/delivery-panel.tsx
-msgid "Slack"
 msgstr ""
 
 #: src/settings/automations/starter-config.tsx
@@ -9386,10 +8825,6 @@ msgstr ""
 msgid "Stop response"
 msgstr ""
 
-#: src/resource-sharing/share-dialog.tsx
-msgid "Stop sharing"
-msgstr ""
-
 #: src/lesson/review/review-player.tsx
 msgid "Stop the review"
 msgstr ""
@@ -9455,10 +8890,6 @@ msgstr ""
 
 #: src/chat/components/body/empty.tsx
 msgid "Suggest what to ask next."
-msgstr ""
-
-#: src/session-sharing/invite-recipients.tsx
-msgid "Suggested attendees"
 msgstr ""
 
 #: src/settings/dictionary/replacements.tsx
@@ -9663,14 +9094,6 @@ msgstr ""
 msgid "Teacher says it"
 msgstr ""
 
-#: src/resource-sharing/share-dialog.tsx
-msgid "Team"
-msgstr ""
-
-#: src/resource-sharing/share-dialog.tsx
-msgid "Team library"
-msgstr ""
-
 #: src/settings/general/billing.tsx
 msgid "Team seats"
 msgstr ""
@@ -9791,10 +9214,6 @@ msgstr ""
 msgid "The lesson shortcuts are taken by another app. Use the buttons instead."
 msgstr ""
 
-#: src/shared-notes/index.tsx
-msgid "The link may have expired or its access may have changed."
-msgstr ""
-
 #: src/services/meeting-capture-stop.tsx
 msgid "The meeting app closed."
 msgstr ""
@@ -9809,10 +9228,6 @@ msgstr ""
 
 #: src/settings/referrals.tsx
 msgid "The new referral offer is not available yet. Your previous referrals are shown below."
-msgstr ""
-
-#: src/shared-notes/index.tsx
-msgid "The note may have been unshared or moved out of a workspace you can access."
 msgstr ""
 
 #: src/shared/control.tsx
@@ -9900,20 +9315,12 @@ msgstr ""
 msgid "These rules apply to every member. Sharing changes fail closed on the server."
 msgstr ""
 
-#: src/resource-sharing/share-dialog.tsx
-msgid "They already have another shared item. Invite them to your Team for folders, templates, and automations."
-msgstr ""
-
 #: src/chat/components/message/loading.tsx
 msgid "Thinking..."
 msgstr ""
 
 #: src/lesson/components/practice-dialog.tsx
 msgid "Third tone"
-msgstr ""
-
-#: src/resource-sharing/library.tsx
-msgid "This adds a copy you can edit without changing the shared item."
 msgstr ""
 
 #: src/settings/phone/index.tsx
@@ -9931,10 +9338,6 @@ msgstr ""
 
 #: src/edit/tab-content.tsx
 msgid "This edit is no longer pending."
-msgstr ""
-
-#: src/resource-sharing/share-dialog.tsx
-msgid "This guest needs Team access"
 msgstr ""
 
 #: src/session/components/outer-header/index.tsx
@@ -10205,7 +9608,6 @@ msgstr ""
 #: src/contacts/details.tsx
 #: src/lesson/components/study-sheet.tsx
 #: src/onboarding/permissions.tsx
-#: src/session-sharing/management-panel.tsx
 #: src/settings/general/permissions.tsx
 #: src/settings/general/primary-recording-device.tsx
 #: src/settings/referrals.tsx
@@ -10325,10 +9727,6 @@ msgstr ""
 msgid "Unlock sync"
 msgstr ""
 
-#: src/resource-sharing/share-dialog.tsx
-msgid "Unlock the Team library"
-msgstr ""
-
 #: src/settings/ai/shared/index.tsx
 msgid "Unlock your login Keychain in the macOS prompt. Mirna will retry saving this API key automatically."
 msgstr ""
@@ -10364,10 +9762,8 @@ msgstr ""
 #: src/session/components/note-input/raw.tsx
 #: src/session/components/outer-header/overflow/export-modal.tsx
 #: src/session/components/title-input.tsx
-#: src/shared-notes/index.tsx
 #: src/shared/open-note-dialog.tsx
 #: src/shared/ui/resource-list/preview-header.tsx
-#: src/sidebar/shared-notes.tsx
 #: src/sidebar/timeline/item.tsx
 #: src/sidebar/toast/undo-delete-toast.tsx
 #: src/templates/details.tsx
@@ -10400,10 +9796,6 @@ msgstr ""
 msgid "Untitled session"
 msgstr ""
 
-#: src/templates/template-form.tsx
-msgid "Untitled template"
-msgstr ""
-
 #: src/lesson/components/study-sheet.tsx
 msgid "Up from {shareBefore}% in lesson {previousNumber}"
 msgstr ""
@@ -10414,10 +9806,6 @@ msgstr ""
 
 #: src/services/event-notification/index.ts
 msgid "Upcoming Event"
-msgstr ""
-
-#: src/resource-sharing/share-dialog.tsx
-msgid "Update"
 msgstr ""
 
 #: src/settings/sync/index.tsx
@@ -10441,32 +9829,14 @@ msgstr ""
 msgid "Updating a note replaces the Google document's content, including edits made in Google Docs. Changing formats keeps previously exported files."
 msgstr ""
 
-#: src/session-sharing/access-management.tsx
-msgid "Updating access"
-msgstr ""
-
-#: src/session-sharing/attachment-controls.tsx
-msgid "Updating audio sharing"
-msgstr ""
-
 #: src/settings/plan-gate.tsx
 #: src/sidebar/toast/registry.tsx
 msgid "Upgrade"
 msgstr ""
 
-#: src/resource-sharing/share-dialog.tsx
-msgid "Upgrade this workspace to share folders, templates, and automations with everyone on the Team."
-msgstr ""
-
 #: src/billing/trial-ended-dialog.tsx
 #: src/instruction/index.tsx
-#: src/resource-sharing/share-dialog.tsx
-#: src/session-sharing/index.tsx
 msgid "Upgrade to Pro"
-msgstr ""
-
-#: src/session-sharing/index.tsx
-msgid "Upgrade to Pro to invite people and share this note with them."
 msgstr ""
 
 #: src/settings/ai/llm/select.tsx
@@ -10494,10 +9864,6 @@ msgstr ""
 #: src/session/components/note-input/transcript/screens/empty.tsx
 #: src/session/components/outer-header/overflow/index.tsx
 msgid "Upload transcript"
-msgstr ""
-
-#: src/settings/developers/cloud-api.tsx
-msgid "Uploads meeting content for remote access while Mirna is closed."
 msgstr ""
 
 #: src/settings/team/index.tsx
@@ -11111,7 +10477,6 @@ msgstr ""
 #: src/lesson/components/talk-strip.tsx
 #: src/lesson/review/drafts.ts
 #: src/people/page.tsx
-#: src/session-sharing/comments.tsx
 #: src/session/components/note-input/transcript/renderer/speaker-assign.tsx
 #: src/settings/team/index.tsx
 msgid "You"
@@ -11237,10 +10602,6 @@ msgstr ""
 
 #: src/settings/stats/insights.tsx
 msgid "Your busiest weekdays are tied at {peakCount} conversations each in the selected period."
-msgstr ""
-
-#: src/session-sharing/comments.tsx
-msgid "Your comment couldn’t be added. Try again."
 msgstr ""
 
 #: src/settings/stats/insights.tsx
