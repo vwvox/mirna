@@ -29,7 +29,7 @@ beforeEach(() => {
 
 it("creates a note in the active sidebar folder", async () => {
   mocks.createSession.mockResolvedValueOnce("folder-session");
-  useSidebarNotes.getState().setView("mine", "CS 101");
+  useSidebarNotes.getState().setView("CS 101");
   const { result } = renderHook(() => useNewNote());
 
   act(() => result.current());

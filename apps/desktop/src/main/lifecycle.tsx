@@ -19,12 +19,7 @@ import { PhoneNotesPublisher } from "~/phone-link/notes-publisher";
 import { useSearchEngine } from "~/search/contexts/engine";
 import { initEnhancerService } from "~/services/enhancer";
 import { MeetingCaptureStopToasts } from "~/services/meeting-capture-stop";
-import { FolderDefaultAccessRunner } from "~/session-sharing/folder-default-access-runner";
-import { OwnedSharedNotePublisher } from "~/session-sharing/sync";
 import { useNotifyPlanRequired } from "~/settings/plan-gate";
-import { SharedAttachmentCacheLifecycle } from "~/shared-notes/attachment-cache-lifecycle";
-import { SharedNotePreviewAuthLifecycle } from "~/shared-notes/preview";
-import { DurableSharedNoteCacheSync } from "~/shared-notes/sync";
 import { useConfigValue } from "~/shared/config";
 import { useDesktopTabLifecycle } from "~/shared/desktop-tab-lifecycle";
 import { useLatestRef } from "~/shared/hooks/useLatestRef";
@@ -63,11 +58,6 @@ export function ClassicMainServices() {
     <>
       <AttachmentTransferLifecycle />
       <CloudsyncKeychainRepairToast />
-      <DurableSharedNoteCacheSync />
-      <SharedAttachmentCacheLifecycle />
-      <OwnedSharedNotePublisher />
-      <FolderDefaultAccessRunner />
-      <SharedNotePreviewAuthLifecycle />
       <LiveCaptureRecovery />
       <BatchTranscriptionRecovery />
       <RecordingImportWorker />
@@ -103,8 +93,8 @@ function ToolRegistration() {
 
   const { getSessionId, getEnhancedNoteId } = useSessionTab();
   const getFolderFilter = useCallback(() => {
-    const { noteFilter, folderFilter } = useSidebarNotes.getState();
-    return folderIdForNewNote(noteFilter, folderFilter) ?? null;
+    const { folderFilter } = useSidebarNotes.getState();
+    return folderIdForNewNote(folderFilter) ?? null;
   }, []);
   const getAuthHeaders = useCallback(() => auth?.getHeaders(), [auth]);
   const openEditTab = useCallback((requestId: string) => {

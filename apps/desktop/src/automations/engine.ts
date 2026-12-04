@@ -30,15 +30,15 @@ import {
   type WorkflowStep,
   type WorkflowTrigger,
 } from "./workflows";
+import {
+  buildSlackRecap,
+  getSlackRecapSenderName,
+  sendSlackRecap,
+} from "./slack-delivery";
 
 import { supabase } from "~/auth/client";
 import { liveQueryClient } from "~/db";
 import { env } from "~/env";
-import {
-  buildSlackRecap,
-  sendSlackRecap,
-} from "~/session-sharing/delivery-client";
-import { getSessionShareSenderName } from "~/session-sharing/invitation-management";
 import { getStoredSettingValues, setSettingValue } from "~/settings/queries";
 
 export type { AutomationRunRecord, AutomationTargetRef };
@@ -541,7 +541,7 @@ async function executeSlackRecap(
     accessToken: session.access_token,
     channel: channel.id,
     text: buildSlackRecap({
-      senderName: getSessionShareSenderName(session.user),
+      senderName: getSlackRecapSenderName(session.user),
       noteTitle: recap.title,
       noteBody: recap.body,
     }),

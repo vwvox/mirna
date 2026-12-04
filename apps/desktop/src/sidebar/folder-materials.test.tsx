@@ -151,7 +151,7 @@ describe("FolderMaterialsPanel", () => {
         "CS 101",
         "Algorithms",
       );
-      expect(mocks.setView).toHaveBeenCalledWith("mine", "Algorithms");
+      expect(mocks.setView).toHaveBeenCalledWith("Algorithms");
     });
   });
 
@@ -179,7 +179,7 @@ describe("FolderMaterialsPanel", () => {
 
     await waitFor(() => {
       expect(mocks.deleteNamedFolder).toHaveBeenCalledWith("CS 101");
-      expect(mocks.setView).toHaveBeenCalledWith("mine", null);
+      expect(mocks.setView).toHaveBeenCalledWith(null);
       expect(useFolderSelection.getState()).toMatchObject({
         selectedPath: null,
         deletedPrefixes: ["CS 101"],

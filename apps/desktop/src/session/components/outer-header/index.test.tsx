@@ -43,14 +43,6 @@ vi.mock("./overflow", () => ({
   OverflowButton: () => <button type="button">More</button>,
 }));
 
-vi.mock("~/session-sharing", () => ({
-  SessionShareButton: () => (
-    <button type="button" aria-label="Share note">
-      Share
-    </button>
-  ),
-}));
-
 vi.mock("../shared", () => ({
   RecordingIcon: () => <div />,
   useHasTranscript: (sessionId: string) =>

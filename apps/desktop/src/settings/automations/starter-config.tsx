@@ -35,7 +35,7 @@ import {
   parseAutomationTargetRef,
 } from "~/automations/engine";
 import { env } from "~/env";
-import { listSlackChannels } from "~/session-sharing/delivery-client";
+import { listSlackChannels } from "~/automations/slack-delivery";
 import { setSettingValue, useStoredSettingValue } from "~/settings/queries";
 import { type SettingKey } from "~/settings/schema";
 import { useOpenIntegrationUrl } from "~/shared/integration";

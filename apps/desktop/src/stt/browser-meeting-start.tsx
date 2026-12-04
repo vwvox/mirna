@@ -46,8 +46,8 @@ function reply(payload: StartReply) {
 
 // The same note the record shortcut creates: in the folder the sidebar shows.
 function createNoteSession() {
-  const { noteFilter, folderFilter } = useSidebarNotes.getState();
-  const folderId = folderIdForNewNote(noteFilter, folderFilter);
+  const { folderFilter } = useSidebarNotes.getState();
+  const folderId = folderIdForNewNote(folderFilter);
   return folderId === undefined
     ? createSession()
     : createSession("", undefined, { folder_id: folderId });

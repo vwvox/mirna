@@ -163,7 +163,7 @@ export function FolderMaterialsPanel({ folderPath }: { folderPath: string }) {
         onOpenChange={setRenaming}
         onSubmit={async (nextPath) => {
           const renamed = await renameNamedFolder(folderPath, nextPath);
-          setView("mine", renamed);
+          setView(renamed);
         }}
       />
       <DestructiveConfirmationDialog
@@ -185,7 +185,7 @@ export function FolderMaterialsPanel({ folderPath }: { folderPath: string }) {
               await deleteNamedFolder(folderPath);
               setDeleting(false);
               markFolderDeleted(folderPath);
-              setView("mine", null);
+              setView(null);
             } finally {
               setBusy(false);
             }

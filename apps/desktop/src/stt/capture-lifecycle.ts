@@ -48,7 +48,7 @@ import {
 } from "~/services/audio-retention";
 import { getEnhancerService } from "~/services/enhancer";
 import { maybeExtractVoiceprintCandidates } from "~/services/voiceprint";
-import { flushCanonicalSessionEditorChanges } from "~/session-sharing/editor-activity";
+import { flushCanonicalSessionEditorChanges } from "~/session/editor-activity";
 import {
   catalogLocalSessionAudio,
   markSessionAudioTranscriptionComplete,

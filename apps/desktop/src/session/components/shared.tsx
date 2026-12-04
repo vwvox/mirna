@@ -10,7 +10,6 @@ import {
   useSession,
   useSessionHasTranscript,
 } from "~/session/queries";
-import { useSessionSharedNoteIds } from "~/shared-notes/event-keys";
 import type { SessionMode } from "~/store/zustand/listener/general";
 import type { Tab } from "~/store/zustand/tabs/schema";
 import { type EditorView } from "~/store/zustand/tabs/schema";
@@ -58,7 +57,6 @@ export function useCurrentNoteTab(
     hasTranscript && sessionMode === "inactive",
   );
 
-  const sharedNoteIds = useSessionSharedNoteIds(tab.id);
   const hasLessonTab =
     useLessonSession(tab.id).isLesson && sessionMode === "inactive";
 
@@ -68,7 +66,7 @@ export function useCurrentNoteTab(
       isLiveSessionActive,
       enhancedNoteIds,
       canShowTranscript,
-      sharedNoteIds,
+      [],
       hasLessonTab,
     );
   }, [
@@ -76,7 +74,6 @@ export function useCurrentNoteTab(
     isLiveSessionActive,
     enhancedNoteIds,
     canShowTranscript,
-    sharedNoteIds,
     hasLessonTab,
   ]);
 }

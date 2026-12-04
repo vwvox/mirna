@@ -6,10 +6,7 @@ export const SETTINGS_SURFACE_MIN_WIDTH_PX = 700;
 
 export function usesNoteSurfaceMinWidth(tab: Pick<Tab, "type"> | null) {
   return (
-    tab?.type === "sessions" ||
-    tab?.type === "shared_sessions" ||
-    tab?.type === "shared_note_preview" ||
-    tab?.type === "empty"
+    tab?.type === "sessions" || tab?.type === "empty"
   );
 }
 

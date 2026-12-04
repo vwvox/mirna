@@ -25,9 +25,8 @@ import { LessonStudySheet } from "~/lesson/components/study-sheet";
 import {
   registerCanonicalSessionEditor,
   unregisterCanonicalSessionEditor,
-} from "~/session-sharing/editor-activity";
+} from "~/session/editor-activity";
 import { useCurrentNoteTab } from "~/session/components/shared";
-import { SharedNoteSummary } from "~/shared-notes";
 import { useScrollPreservation } from "~/shared/hooks/useScrollPreservation";
 import type { SessionMode } from "~/store/zustand/listener/general";
 import { type Tab, useTabs } from "~/store/zustand/tabs";
@@ -406,9 +405,6 @@ const NoteInputContent = forwardRef<
                 onViewReady={handleSessionViewReady}
                 onViewDisposed={handleSessionViewDisposed}
               />
-            )}
-            {renderedCurrentTab.type === "shared" && (
-              <SharedNoteSummary shareId={renderedCurrentTab.id} />
             )}
             {renderedCurrentTab.type === "lesson" && (
               <LessonStudySheet sessionId={sessionId} />

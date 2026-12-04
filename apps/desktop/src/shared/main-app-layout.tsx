@@ -82,7 +82,7 @@ const useNavigationEvents = () => {
           state: { selected: { type: "organization", id } },
         });
       } else if (type === "folder") {
-        useSidebarNotes.getState().setView("mine", id);
+        useSidebarNotes.getState().setView(id);
         const tab = useTabs.getState().currentTab;
         if (tab && RETURN_ORIGIN_TAB_TYPES.includes(tab.type)) {
           leaveAllOverlayTabs();
