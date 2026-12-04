@@ -18,8 +18,8 @@ const PROVIDER_HOSTS: ReadonlyArray<[RegExp, string]> = [
   [/(^|\.)azure\.com$/, "Azure OpenAI"],
 ];
 
-// Plain-text bodies the Anarlog LLM proxy returns when it cannot reach or
-// read from OpenRouter (crates/llm-proxy/src/handler/mod.rs).
+// Plain-text bodies the vendor's hosted LLM proxy returned when it could not
+// reach or read from OpenRouter.
 const PROXY_UPSTREAM_FAILURE_BODIES = new Set([
   "Upstream request failed",
   "Request timeout",
