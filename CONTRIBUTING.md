@@ -83,5 +83,6 @@ Frontend edits hot-reload in that tab, so styling can be checked instantly. The 
 
 - **Typecheck and tests:** `pnpm -F @anlg/desktop typecheck`, and `pnpm -F @anlg/desktop exec vitest run` (or the affected paths).
 - **Rust tests:** `cargo test -p <crate>` for each Rust crate you changed.
-- **Network allowlist:** if you touched it, also run `cargo test -p desktop --no-default-features --features direct-distribution --lib http_scope_allows`.
+- **Network allowlist:** if you touched it, also run `cargo test` in `tools/webview-http-scope`. It's a standalone crate, so it builds in seconds on any OS.
+- **CI:** `.github/workflows/ci.yml` runs the typecheck, oxlint, vitest and the allowlist test on Linux for every push and pull request.
 - **Formatting:** `pnpm exec dprint fmt --allow-no-files <changed files>`.
