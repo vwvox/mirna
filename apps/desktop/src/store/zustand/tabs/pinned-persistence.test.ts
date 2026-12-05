@@ -4,7 +4,6 @@ import { useTabs } from ".";
 import {
   loadPinnedTabs,
   restorePinnedTabsToStore,
-  savePinnedTabs,
 } from "./pinned-persistence";
 import { resetTabsStore } from "./test-utils";
 
@@ -90,17 +89,18 @@ describe("pinned tab persistence", () => {
     ]);
   });
 
-  it("never serializes an ephemeral shared-note preview", async () => {
-    await savePinnedTabs([
-      {
-        type: "shared_note_preview",
-        id: "13697a87-f69b-456d-8679-4202d4f5d498",
-        active: true,
-        pinned: true,
-        slotId: "slot-preview",
-      },
-    ]);
+  it("drops pinned shared-note tabs saved by older versions", async () => {
+    vi.mocked(commands.getPinnedTabs).mockResolvedValue({
+      status: "ok",
+      data: JSON.stringify([
+        { type: "shared_sessions", id: "share-1", pinned: true },
+        { type: "shared_note_preview", id: "preview-1", pinned: true },
+        { type: "sessions", id: "session-1", pinned: true },
+      ]),
+    });
 
-    expect(commands.setPinnedTabs).toHaveBeenCalledWith("[]");
+    const pinnedTabs = await loadPinnedTabs();
+
+    expect(pinnedTabs).toMatchObject([{ type: "sessions", id: "session-1" }]);
   });
 });

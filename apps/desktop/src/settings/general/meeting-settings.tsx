@@ -3,7 +3,6 @@ import { platform } from "@tauri-apps/plugin-os";
 
 import { Button } from "@anlg/ui/components/ui/button";
 
-import { DefaultMeetingShareAccessSelector } from "./default-share-access";
 import { PrimaryRecordingDeviceSelector } from "./primary-recording-device";
 
 import { useBillingAccess } from "~/auth/billing-context";
@@ -43,7 +42,6 @@ export function MeetingSettingsView({
 
   return (
     <div className="flex flex-col gap-4">
-      <DefaultMeetingShareAccessSelector />
       <PrimaryRecordingDeviceSelector />
       <SettingRow
         title={<Trans>Recording consent</Trans>}

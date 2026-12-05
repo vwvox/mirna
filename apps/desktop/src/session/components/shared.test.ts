@@ -295,6 +295,3 @@ describe("computeCurrentNoteTab", () => {
   });
 });
 
-vi.mock("~/shared-notes/event-keys", () => ({
-  useSessionSharedNoteIds: () => [],
-}));

@@ -51,14 +51,13 @@ function ScopedChatSession({
     (state) => state.chatByScope[scope],
   );
   const { currentSessionId } = useSessionTab();
-  const noteFilter = useSidebarNotes((state) => state.noteFilter);
   const folderFilter = useSidebarNotes((state) => state.folderFilter);
   const contextSessionId =
     scope === "automations" ? undefined : currentSessionId;
   const folderId =
     scope === "automations"
       ? undefined
-      : folderIdForNewNote(noteFilter, folderFilter);
+      : folderIdForNewNote(folderFilter);
   const ownerUserId = useOwnerUserId();
   const hasAvailableTranscript = useSessionHasTranscript(
     contextSessionId ?? "",

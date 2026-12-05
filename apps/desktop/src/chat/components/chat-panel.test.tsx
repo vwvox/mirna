@@ -17,7 +17,6 @@ const mocks = vi.hoisted(() => ({
     startNewChat: vi.fn(),
     selectChat: vi.fn(),
   },
-  noteFilter: "mine",
   folderFilter: null as string | null,
 }));
 
@@ -74,16 +73,12 @@ vi.mock("./use-summary-quick-actions", () => ({
 }));
 
 vi.mock("~/sidebar/note-filter", () => ({
-  folderIdForNewNote: (noteFilter: string, folderFilter: string | null) =>
-    noteFilter === "mine" && folderFilter !== null ? folderFilter : undefined,
+  folderIdForNewNote: (folderFilter: string | null) =>
+    folderFilter ?? undefined,
   useSidebarNotes: (
-    selector: (state: {
-      noteFilter: string;
-      folderFilter: string | null;
-    }) => unknown,
+    selector: (state: { folderFilter: string | null }) => unknown,
   ) =>
     selector({
-      noteFilter: mocks.noteFilter,
       folderFilter: mocks.folderFilter,
     }),
 }));
@@ -134,7 +129,6 @@ describe("Chat panel", () => {
     cleanup();
     mocks.chatSession.mockClear();
     mocks.chat.scope = "general";
-    mocks.noteFilter = "mine";
     mocks.folderFilter = null;
     mocks.hasAvailableTranscript = false;
     mocks.sessionMode = "inactive";

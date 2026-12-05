@@ -174,14 +174,13 @@ export function folderLabel(path: string): string {
 /** "All notes ▾": which notes the list shows, everything or one folder. */
 export function SidebarScopeMenu() {
   const { t } = useLingui();
-  const noteFilter = useSidebarNotes((state) => state.noteFilter);
   const folderFilter = useSidebarNotes((state) => state.folderFilter);
   const setView = useSidebarNotes((state) => state.setView);
   const { data: folders = [] } = useLiveQuery<FolderRow, string[]>({
     sql: FOLDERS_SQL,
     mapRows: (rows) => rows.map((row) => row.folder_path),
   });
-  const activeFolder = noteFilter === "mine" ? folderFilter : null;
+  const activeFolder = folderFilter;
   const label = activeFolder ? folderLabel(activeFolder) : t`All notes`;
 
   return (
@@ -203,7 +202,7 @@ export function SidebarScopeMenu() {
       <DropdownMenuContent variant="app" align="start" className="w-56">
         <AppFloatingPanel className={appFloatingMenuPanelClassName}>
           <DropdownMenuItem
-            onSelect={() => setView("mine", null)}
+            onSelect={() => setView(null)}
             className="cursor-pointer"
           >
             <span className="flex-1">
@@ -216,7 +215,7 @@ export function SidebarScopeMenu() {
           {folders.map((folder) => (
             <DropdownMenuItem
               key={folder}
-              onSelect={() => setView("mine", folder)}
+              onSelect={() => setView(folder)}
               className="cursor-pointer"
             >
               <FolderSimple

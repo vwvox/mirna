@@ -30,7 +30,6 @@ import {
   buildWelcomeNoteDemoUrl,
   WELCOME_NOTE_TRACKING_ID,
 } from "~/onboarding/welcome-note.constants";
-import { SessionShareButton } from "~/session-sharing";
 import { useEventCountdown } from "~/session/hooks/useEventCountdown";
 import { useMeetingMicInUse } from "~/session/hooks/useMeetingMicInUse";
 import {
@@ -52,8 +51,6 @@ import {
   isMainWebviewWindow,
   requestMainListenerControl,
 } from "~/stt/window-control";
-
-const SESSION_SHARING_ENABLED = false;
 
 export function OuterHeader({
   sessionId,
@@ -134,7 +131,6 @@ export function OuterHeader({
         <HeaderMeetingControl
           sessionId={sessionId}
           sessionMode={sessionMode}
-          meetingOver={meetingOver}
         />
         {meetingOver ? (
           <ShareButton sessionId={sessionId} currentView={currentView} />
@@ -152,11 +148,9 @@ export function OuterHeader({
 function HeaderMeetingControl({
   sessionId,
   sessionMode,
-  meetingOver,
 }: {
   sessionId: string;
   sessionMode: string;
-  meetingOver: boolean;
 }) {
   const sessionEvent = useSessionEvent(sessionId);
   const hasTranscript = useHasTranscript(sessionId);
@@ -168,19 +162,6 @@ function HeaderMeetingControl({
   const ended = !!endedAt && endedAt.getTime() <= now.getTime();
   if (sessionMode === "finalizing" || sessionMode === "running_batch") {
     return <ProcessingStatus sessionId={sessionId} sessionMode={sessionMode} />;
-  }
-
-  // Sharing published notes through the vendor's servers; Mirna keeps notes local.
-  if (meetingOver && SESSION_SHARING_ENABLED) {
-    return (
-      <div className="relative mr-1 ml-1 flex min-w-0 shrink-0 items-center">
-        <SessionShareButton
-          key={sessionId}
-          sessionId={sessionId}
-          variant="cta"
-        />
-      </div>
-    );
   }
 
   return (

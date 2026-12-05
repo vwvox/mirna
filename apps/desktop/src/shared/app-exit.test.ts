@@ -89,7 +89,7 @@ describe("initializeAppExitFlush", () => {
     const { initializeAppExitFlush } = await import("./app-exit");
     const { enqueueDatabaseWrite } = await import("~/db/write-queue");
     const { registerCanonicalSessionEditor } =
-      await import("~/session-sharing/editor-activity");
+      await import("~/session/editor-activity");
     const saved: string[] = [];
     const save = (sessionId: string, body: string) => () => {
       void enqueueDatabaseWrite(`session:${sessionId}`, async () => {

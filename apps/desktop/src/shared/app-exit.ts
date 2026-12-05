@@ -4,7 +4,7 @@ import { commands as analyticsCommands } from "@anlg/plugin-analytics";
 import { commands as store2Commands } from "@anlg/plugin-store2";
 
 import { flushDatabaseWritesWithin } from "~/db/write-queue";
-import { flushAllCanonicalSessionEditors } from "~/session-sharing/editor-activity";
+import { flushAllCanonicalSessionEditors } from "~/session/editor-activity";
 import { flushLocalStorageMirror } from "~/shared/local-storage-mirror";
 import { confirmAllPendingDeletions } from "~/store/zustand/undo-delete";
 import { commands } from "~/types/tauri.gen";

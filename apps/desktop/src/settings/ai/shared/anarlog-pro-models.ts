@@ -1,5 +1,5 @@
-// Must stay in sync with SELECTABLE_MODELS in crates/llm-proxy/src/model.rs;
-// the proxy routes any other id to its task default.
+// Model ids the vendor's hosted LLM proxy accepted; it routed any other id to
+// its task default.
 export const ANARLOG_PRO_LLM_MODELS = [
   { id: "Auto", label: "Pro (Cloud)", inputModalities: ["text", "image"] },
   {

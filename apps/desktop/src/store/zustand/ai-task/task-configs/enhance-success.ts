@@ -7,7 +7,6 @@ import { createTaskId, type TaskConfig } from ".";
 import { getPersistableGeneratedTitle } from "./title-success";
 
 import { runNoteEnhancedAutomations } from "~/automations/engine";
-import { syncCloudApiSnapshotBestEffort } from "~/cloud-api/client";
 import { releaseCloudsyncActivityEventually } from "~/db/cloudsync-activity";
 import { retryDatabaseLock } from "~/db/retry";
 import { requestLessonSheet } from "~/lesson/auto";
@@ -176,7 +175,6 @@ export const runEnhanceSuccess = async ({
       void runNoteEnhancedAutomations(args.sessionId);
       void requestLessonSheet(args.sessionId, model);
       void requestPromises(args.sessionId, model);
-      syncCloudApiSnapshotBestEffort(args.sessionId);
       void showSummaryReadyNotification(args.sessionId, trimmedTitle);
       void playCompletionSound();
       void requestAppAttention();

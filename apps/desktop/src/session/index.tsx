@@ -39,9 +39,8 @@ import { useAppLock } from "~/lock/store";
 import {
   isCanonicalSessionImportLocked,
   subscribeCanonicalSessionImportLocks,
-} from "~/session-sharing/editor-activity";
+} from "~/session/editor-activity";
 import { useSession } from "~/session/queries";
-import { useSessionSharedNoteIds } from "~/shared-notes/event-keys";
 import { type Tab, useTabs } from "~/store/zustand/tabs";
 import { useListener } from "~/stt/contexts";
 import { ScheduledSessionAutoStart } from "~/stt/scheduled-session-auto-start";
@@ -193,7 +192,6 @@ function TabContentNoteInner({
   const { skipReason } = useAutoEnhance(tab);
   const isTranscribing = shouldShowTranscriptTabSpinner(sessionMode);
   const isLiveSessionActive = sessionMode === "active";
-  const sharedNoteIds = useSessionSharedNoteIds(sessionId);
   const isLesson = useLessonSession(sessionId).isLesson;
   const hasLessonTab = isLesson && sessionMode === "inactive";
   const editorTabs = React.useMemo(
@@ -201,10 +199,9 @@ function TabContentNoteInner({
       createEditorTabs({
         enhancedNoteIds,
         canShowTranscript,
-        sharedNoteIds,
         hasLesson: hasLessonTab,
       }),
-    [enhancedNoteIds, canShowTranscript, sharedNoteIds, hasLessonTab],
+    [enhancedNoteIds, canShowTranscript, hasLessonTab],
   );
   const currentView = React.useMemo(() => {
     return computeCurrentNoteTab(
@@ -212,7 +209,7 @@ function TabContentNoteInner({
       isLiveSessionActive,
       enhancedNoteIds,
       canShowTranscript,
-      sharedNoteIds,
+      [],
       hasLessonTab,
     );
   }, [
@@ -220,7 +217,6 @@ function TabContentNoteInner({
     isLiveSessionActive,
     enhancedNoteIds,
     canShowTranscript,
-    sharedNoteIds,
     hasLessonTab,
   ]);
   useAutoFocusEditor({

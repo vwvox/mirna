@@ -42,11 +42,8 @@ import { useAiProvider } from "~/settings/providers";
 import { useSettingsReady } from "~/settings/queries";
 import { useConfigValues } from "~/shared/config";
 
-// App attribution per https://openrouter.ai/docs/app-attribution. Mirrors
-// crates/llm-proxy/src/provider/openrouter.rs's APP_REFERER/APP_TITLE/
-// APP_CATEGORIES, which only cover the "anarlog" hosted-provider case (it
-// routes through apps/api's llm-proxy); this BYOK "openrouter" case talks to
-// openrouter.ai directly from the client and needs its own headers.
+// App attribution per https://openrouter.ai/docs/app-attribution. The BYOK
+// "openrouter" provider talks to openrouter.ai directly and needs its own headers.
 const OPENROUTER_APP_URL = "https://anarlog.so";
 const OPENROUTER_APP_NAME = "Mirna";
 const OPENROUTER_APP_CATEGORIES = "writing-assistant,personal-agent";

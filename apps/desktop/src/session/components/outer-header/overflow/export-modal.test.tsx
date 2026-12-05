@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
   onOpenChange: vi.fn(),
   save: vi.fn(),
   isAppStoreBuild: vi.fn(),
-  sharedNote: undefined as { body: unknown } | undefined,
+  enhancedNote: undefined as { content: string } | undefined,
 }));
 
 vi.mock("@tauri-apps/api/path", () => ({
@@ -56,7 +56,7 @@ vi.mock("~/shared/app-store", () => ({
 }));
 vi.mock("~/session/queries", () => ({
   useSession: () => ({ title: "Project review" }),
-  useEnhancedNote: () => undefined,
+  useEnhancedNote: (id: string) => (id ? mocks.enhancedNote : undefined),
   useSessionParticipants: () => [],
 }));
 vi.mock("~/session/utils", () => ({ getSessionEvent: () => null }));
@@ -64,14 +64,6 @@ vi.mock("~/session/components/note-input/transcript/export-data", () => ({
   useTranscriptExportSegments: () => ({ data: [], isLoading: false }),
 }));
 vi.mock("~/stt/queries", () => ({ useSessionTranscriptMetadata: () => [] }));
-vi.mock("~/auth", () => ({
-  useAuth: () => ({ session: { user: { id: "viewer" } } }),
-}));
-vi.mock("~/shared-notes/cache", () => ({
-  useDurableSharedNote: (_viewer: string | null, shareId: string) => ({
-    data: shareId ? mocks.sharedNote : undefined,
-  }),
-}));
 
 import { ExportModal } from "./export-modal";
 
@@ -102,6 +94,7 @@ describe("ExportModal", () => {
     vi.resetAllMocks();
     mocks.settings.mockResolvedValue({ values: {} });
     mocks.storedValues = {};
+    mocks.enhancedNote = undefined;
     mocks.settingsValues = {};
     mocks.settingsLoading = false;
     mocks.downloadDir.mockResolvedValue("/Users/test/Downloads");
@@ -153,23 +146,23 @@ describe("ExportModal", () => {
     },
   );
 
-  it("exports the shared summary from a shared tab", async () => {
-    mocks.sharedNote = {
-      body: {
+  it("exports the summary from a summary tab", async () => {
+    mocks.enhancedNote = {
+      content: JSON.stringify({
         type: "doc",
         content: [
           {
             type: "paragraph",
-            content: [{ type: "text", text: "Shared decisions" }],
+            content: [{ type: "text", text: "Summary decisions" }],
           },
         ],
-      },
+      }),
     };
-    renderModal({ type: "shared", id: "share-1" });
+    renderModal({ type: "enhanced", id: "note-1" });
     fireEvent.click(screen.getByRole("radio", { name: "Markdown" }));
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
     await waitFor(() => expect(mocks.onOpenChange).toHaveBeenCalledWith(false));
-    expect(mocks.writeTextFile.mock.calls[0][1]).toContain("Shared decisions");
+    expect(mocks.writeTextFile.mock.calls[0][1]).toContain("Summary decisions");
   });
 
   it("does not export to Downloads if reading the saved preference fails", async () => {
@@ -320,23 +313,23 @@ describe("ExportModal", () => {
   });
 
   it("builds the file from the submitted sections when selections change", async () => {
-    mocks.sharedNote = {
-      body: {
+    mocks.enhancedNote = {
+      content: JSON.stringify({
         type: "doc",
         content: [
           {
             type: "paragraph",
-            content: [{ type: "text", text: "Shared decisions" }],
+            content: [{ type: "text", text: "Summary decisions" }],
           },
         ],
-      },
+      }),
     };
-    renderModal({ type: "shared", id: "share-1" });
+    renderModal({ type: "enhanced", id: "note-1" });
     fireEvent.click(screen.getByRole("radio", { name: "TXT" }));
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Summary" }));
     await waitFor(() => expect(mocks.onOpenChange).toHaveBeenCalledWith(false));
-    expect(mocks.writeTextFile.mock.calls[0][1]).toContain("Shared decisions");
+    expect(mocks.writeTextFile.mock.calls[0][1]).toContain("Summary decisions");
     expect(mocks.persistSettings).toHaveBeenCalledWith({
       export_format: "txt",
       export_include_memo: false,

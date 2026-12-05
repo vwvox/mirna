@@ -9,7 +9,7 @@ vi.mock("~/types/tauri.gen", () => ({
   commands: { mirrorLocalStorage: mocks.mirrorLocalStorage },
 }));
 
-const PENDING_KEY = "anarlog.cloud-api-pending.v1.user-1";
+const PENDING_KEY = "anarlog.example-pending.v1";
 
 beforeEach(() => {
   vi.resetModules();
